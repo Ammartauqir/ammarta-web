@@ -15,6 +15,12 @@ const paths = {
   up: (
     <path d="M12 19V5m-6 6 6-6 6 6" />
   ),
+  stop: (
+    <rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none" />
+  ),
+  retry: (
+    <path d="M4 11a8 8 0 1 1 2.5 6M4 11V5m0 6h6" />
+  ),
   diagonal: (
     <>
       <path d="M6 18 18 6M6 6h12v12" />
