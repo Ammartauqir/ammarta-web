@@ -6,6 +6,15 @@ const paths = {
       <path d="M5 12h14M13 6l6 6-6 6" />
     </>
   ),
+  expand: (
+    <path d="M14 4h6v6M20 4l-6 6M10 20H4v-6m0 6 6-6" />
+  ),
+  minimize: (
+    <path d="M20 4l-6 6m0-6v6h6M4 20l6-6m-6 0h6v6" />
+  ),
+  up: (
+    <path d="M12 19V5m-6 6 6-6 6 6" />
+  ),
   diagonal: (
     <>
       <path d="M6 18 18 6M6 6h12v12" />

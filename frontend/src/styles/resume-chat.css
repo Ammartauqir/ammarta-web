@@ -1,0 +1,154 @@
+/* One monochrome chat surface, in compact and expanded sizes. */
+@media screen {
+  .clean-home .profile-hero { padding: 38px 0 25px; }
+  .clean-home .profile-photo { width: 108px; height: 108px; }
+  .clean-home .profile-location { margin-top: 13px; }
+  .clean-home .profile-hero h1 { font-size: clamp(32px, 4.5vw, 48px); margin-block: 9px 5px; }
+  .clean-home .profile-description { margin-top: 10px; }
+  .clean-home .profile-actions { margin-top: 19px; }
+  .homepage-resume-assistant {
+    width: min(760px, calc(100% - 40px));
+    margin: 0 auto 46px;
+  }
+  .resume-chat {
+    background: var(--site-raised);
+    color: var(--site-ink);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .resume-chat-inline {
+    height: 342px;
+    border: 1px solid var(--site-line);
+    border-radius: 14px;
+  }
+  .resume-chat-header {
+    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--site-line);
+    flex-shrink: 0;
+  }
+  .resume-chat-icon {
+    width: 40px; height: 40px; display: grid; place-items: center; flex-shrink: 0;
+    background: var(--site-bg); border: 1px solid var(--site-line); border-radius: 10px;
+  }
+  .resume-chat-heading { min-width: 0; flex: 1; }
+  .resume-chat-heading h2 { font-size: 16px; font-weight: 650; letter-spacing: -.3px; margin: 0; line-height: 1.3; }
+  .resume-chat-heading p { font-size: 12px; color: var(--site-muted); line-height: 1.4; margin-top: 3px; }
+  .resume-chat-action {
+    display: inline-flex; gap: 7px; align-items: center; justify-content: center;
+    color: var(--site-ink); padding: 9px 11px; min-height: 42px;
+    border: 1px solid var(--site-line); border-radius: 8px; flex-shrink: 0;
+    font-size: 12px; font-weight: 550;
+  }
+  .resume-chat-action:hover, .resume-chat-suggestions button:hover { background: var(--site-surface); border-color: var(--site-muted); }
+  .resume-chat-context { flex-shrink: 0; padding: 8px 20px; font-size: 12px; color: var(--site-muted); border-bottom: 1px solid var(--site-line); }
+  .resume-chat-log {
+    flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+    overscroll-behavior: contain; scrollbar-gutter: stable; scroll-behavior: auto; padding: 14px 22px;
+  }
+  .resume-chat-log:focus-visible { outline: 2px solid var(--site-muted); outline-offset: -2px; }
+  .resume-chat-welcome {
+    min-height: 100%; display: flex; flex-direction: column; justify-content: center;
+    align-items: center; text-align: center; padding: 10px 0; gap: 17px;
+  }
+  .resume-chat-welcome h3 { font-weight: 650; font-size: 22px; line-height: 1.3; letter-spacing: -.5px; }
+  .resume-chat-suggestions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+  .resume-chat-suggestions button {
+    display: inline-flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 9px 13px; min-height: 36px; font-size: 12px; line-height: 1.4;
+    border: 1px solid var(--site-line); border-radius: 24px; color: var(--site-ink);
+    background: var(--site-bg); text-align: left;
+  }
+  .resume-chat-context-suggestions { justify-content: flex-start; margin: 0 0 14px; }
+  .resume-chat-exchange { display: flex; flex-direction: column; gap: 10px; margin-bottom: 17px; }
+  .resume-chat-exchange:last-child { margin-bottom: 0; }
+  .resume-chat .visitor-message {
+    align-self: flex-end; max-width: 88%; min-width: 0; margin: 0;
+    background: var(--site-bg); border: 1px solid var(--site-line); border-radius: 12px 12px 3px 12px;
+    font-size: 14px; line-height: 1.5; padding: 9px 13px; white-space: pre-wrap;
+  }
+  .resume-chat .guide-message { padding: 0 2px; }
+  .resume-chat .guide-message p {
+    font-size: 14px; line-height: 1.65; margin: 0; white-space: pre-line;
+  }
+  .resume-chat .answer-sources { gap: 6px; margin-top: 9px; }
+  .resume-chat .answer-sources > a { font-size: 12px; border-radius: 6px; line-height: 1.5; padding: 5px 9px; }
+  .resume-chat-composer { padding: 11px 20px 11px; border-top: 1px solid var(--site-line); flex-shrink: 0; }
+  .resume-chat-composer form {
+    border: 1px solid var(--site-line); background: var(--site-bg);
+    display: flex; align-items: flex-end; gap: 8px; padding: 7px 8px 7px 13px; border-radius: 11px;
+  }
+  .resume-chat-composer form:focus-within { border-color: var(--site-muted); }
+  .resume-chat-composer textarea {
+    resize: none; flex: 1; min-width: 0; min-height: 38px; max-height: 100px;
+    background: transparent; border: 0; padding: 8px 0; color: var(--site-ink);
+    font-size: 16px; line-height: 22px; outline: none; overflow-y: auto;
+  }
+  .resume-chat-composer textarea:focus-visible { outline: none; }
+  .resume-chat-composer textarea::placeholder { color: var(--site-muted); opacity: 1; }
+  .resume-chat-send {
+    display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0;
+    color: var(--site-accent-ink); background: var(--site-accent);
+    border-radius: 8px; padding: 0;
+  }
+  .resume-chat-send:disabled { opacity: .35; cursor: not-allowed; }
+  .resume-chat-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    color: var(--site-muted); font-size: 11px; line-height: 1.4; margin-top: 7px;
+  }
+  .resume-chat-footer button { color: var(--site-ink); text-decoration: underline; font-size: 11px; white-space: nowrap; padding: 3px 0; }
+  .resume-dialog {
+    position: fixed; inset: 0; margin: auto; width: min(980px, calc(100vw - 48px));
+    max-width: 100%; height: min(85dvh, 840px); max-height: 100dvh;
+    background: var(--site-raised); color: var(--site-ink); border: 1px solid var(--site-line);
+    border-radius: 16px; padding: 0; overflow: hidden; box-shadow: 0 20px 80px #0005;
+  }
+  .resume-dialog::backdrop { background: #0009; backdrop-filter: blur(3px); }
+  .resume-chat-expanded { height: 100%; }
+  .resume-chat-expanded .resume-chat-header { padding: 21px 26px; }
+  .resume-chat-expanded .resume-chat-heading h2 { font-size: 19px; }
+  .resume-chat-expanded .resume-chat-log { padding: 22px max(24px, calc((100% - 760px) / 2)); }
+  .resume-chat-expanded .resume-chat-welcome h3 { font-size: 28px; }
+  .resume-chat-expanded .resume-chat-composer { padding: 16px max(24px, calc((100% - 760px) / 2)); }
+  .resume-chat-expanded .guide-message p { font-size: 15px; }
+  .resume-chat-expanded .visitor-message { font-size: 15px; }
+  .resume-chat-launcher { font-size: 12px; }
+}
+@media screen and (max-width: 640px) {
+  .clean-home .profile-hero { padding: 27px 0 22px; }
+  .clean-home .profile-photo { width: 92px; height: 92px; }
+  .clean-home .profile-location { margin-top: 10px; }
+  .clean-home .profile-role { font-size: 16px; }
+  .clean-home .profile-description { font-size: 14px; line-height: 1.6; margin-top: 9px; }
+  .clean-home .profile-actions { margin-top: 17px; gap: 6px; }
+  .clean-home .profile-actions .button { font-size: 12px; padding-inline: 10px; }
+  .homepage-resume-assistant { margin-bottom: 34px; }
+  .resume-chat-inline { height: 355px; border-radius: 12px; }
+  .resume-chat-header, .resume-chat-expanded .resume-chat-header { padding: 12px; gap: 9px; }
+  .resume-chat-icon { width: 34px; height: 34px; border-radius: 8px; }
+  .resume-chat-icon svg { width: 19px; height: 19px; }
+  .resume-chat-heading h2, .resume-chat-expanded .resume-chat-heading h2 { font-size: 15px; }
+  .resume-chat-heading p { font-size: 11px; }
+  .resume-chat-action { width: 44px; height: 44px; padding: 0; }
+  .resume-chat-action span { display: none; }
+  .resume-chat-log, .resume-chat-expanded .resume-chat-log { padding: 13px 15px; }
+  .resume-chat-welcome h3, .resume-chat-expanded .resume-chat-welcome h3 { font-size: 20px; }
+  .resume-chat-suggestions { gap: 6px; }
+  .resume-chat-suggestions button { padding: 8px 10px; min-height: 38px; font-size: 12px; }
+  .resume-chat-composer, .resume-chat-expanded .resume-chat-composer { padding: 9px 12px; }
+  .resume-chat-footer { font-size: 10px; gap: 8px; }
+  .resume-chat-footer button { min-height: 30px; }
+  .resume-chat-send { width: 44px; height: 44px; }
+  .resume-dialog { width: 100%; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
+  .resume-dialog .resume-chat-header { padding-top: max(12px, env(safe-area-inset-top)); }
+  .resume-dialog .resume-chat-composer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .resume-chat-expanded .resume-chat-welcome { padding-bottom: 28px; }
+  .resume-chat-launcher { font-size: 12px; }
+}
+@media print {
+  .homepage-resume-assistant, .resume-dialog { display: none !important; }
+}
