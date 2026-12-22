@@ -12,10 +12,7 @@ export default function ProjectsPage() {
     <div className="page-shell">
       <div className="container">
         <div className="page-heading">
-          <span className="eyebrow">THE WORK / PROJECTS & EXPLORATIONS</span>
-          <h1>
-            Curiosity, <em>put to work.</em>
-          </h1>
+          <h1>Projects</h1>
           <p>
             Professional engineering, research and independent projects. Each case study explains my contribution and the available evidence.
           </p>
@@ -38,7 +35,6 @@ export default function ProjectsPage() {
             <Reveal key={project.id}>
               <ProjectCard
                 project={project}
-                index={projects.indexOf(project)}
               />
             </Reveal>
           ))}

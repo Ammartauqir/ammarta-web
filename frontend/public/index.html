@@ -5,7 +5,7 @@
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0b1722" />
+    <meta name="theme-color" content="#09090b" />
     <meta
       property="og:title"
       content="Ammar Tauqir — Software Engineer"
@@ -16,13 +16,14 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://www.ammarta.com/" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <script>
       try {
         if (localStorage.getItem("theme") !== "light") {
           document.documentElement.classList.add("dark");
           document.documentElement.style.colorScheme = "dark";
+        } else {
+          document.documentElement.style.colorScheme = "light";
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#fafafa");
         }
       } catch (_) {
         document.documentElement.classList.add("dark");
