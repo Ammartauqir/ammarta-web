@@ -82,3 +82,16 @@ test("education and language questions use the shared records", () => {
 test("does not claim to know confidential customer details", () => {
   expect(answerPortfolioQuestion("What is the confidential customer name?").text).toMatch(/not part of this public portfolio/);
 });
+
+test("uses the owner-approved CV timeline and research evidence", () => {
+  const timeline = answerPortfolioQuestion("What is his professional experience?");
+  expect(timeline.text).toContain("Nov 2021 – Nov 2022");
+  expect(timeline.text).toContain("Started Mar 2019 · past role");
+  expect(timeline.text).not.toContain("March 2021");
+  const papers = answerPortfolioQuestion("What publications does he have?");
+  expect(papers.text).toContain("publication status not confirmed");
+  expect(papers.sources[0].to).toBe("/about#publications");
+  const project = answerPortfolioQuestion("What was his Visual SLAM project?");
+  expect(project.text).toContain("odometry and loop closure");
+  expect(project.sources[0].to).toBe("/about#additional-projects");
+});

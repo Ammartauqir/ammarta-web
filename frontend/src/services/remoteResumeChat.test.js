@@ -63,3 +63,11 @@ test("unavailable remote falls back before any AI text", async () => {
     expect(result.sources.length).toBeGreaterThan(0);
   } finally { global.fetch = original; }
 });
+
+test("maps Phase 6 research and additional-project citations to real portfolio sections", async () => {
+  const r = reader([encode('{"type":"delta","text":"Research evidence."}\n{"type":"done","sources":["publications","research","additional-projects"]}\n')]);
+  const result = await readResumeStream(r, jest.fn());
+  expect(result.sources.map(s => s.to)).toEqual([
+    "/about#publications", "/research", "/about#additional-projects",
+  ]);
+});
