@@ -16,11 +16,11 @@ const projectSuggestions = [
 ];
 
 // Both modes reuse this UI and the conversation held by AssistantProvider.
-// The existing, browser-local portfolio answer service is unchanged.
+// The same interface supports the local guide and opt-in AI streaming.
 export default function ResumeChat({ expanded = false, titleId, closeButtonRef, inputRef }) {
   const {
     open, projectId, question, setQuestion, messages, ask, clearChat, openAssistant, closeAssistant,
-    isResponding, lastActivityId, stop, retry,
+    isResponding, lastActivityId, stop, retry, aiAvailable, mode, chooseMode,
   } = useAssistant();
   const id = useId();
   const conversation = useRef(null);
@@ -155,6 +155,9 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
           <div className="resume-chat-exchange" key={message.id} data-message-id={message.id}>
             <div className="visitor-message">{message.question}</div>
             <div className="guide-message" data-response-status={message.status}>
+              {message.answerMode !== "local" && <div className="resume-answer-mode">
+                {message.answerMode === "ai" ? "AI response" : "AI unavailable · local guide"}
+              </div>}
               {message.status === "loading" && (
                 <div className="resume-response-loading">
                   <span className="resume-loading-dots" aria-hidden="true"><i /><i /><i /></span>
@@ -180,6 +183,8 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
                   <span>{message.status === "stopped" ? "Response stopped." : message.error}</span>
                   <button type="button" disabled={isResponding} onClick={() => retry(message)}
                     aria-label="Retry response"><Icon name="retry" size={16} /> Retry</button>
+                  {message.mode === "ai" && <button type="button" disabled={isResponding}
+                    onClick={() => retry(message, true)}>Use local guide</button>}
                 </div>
               )}
             </div>
@@ -195,6 +200,14 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
           : latestActivity?.status === "stopped" ? "Response stopped." : ""}
       </div>
       <footer className="resume-chat-composer">
+        {aiAvailable && <div className="resume-ai-controls">
+          <button type="button" aria-pressed={mode === "ai"} disabled={isResponding}
+            onClick={() => chooseMode(mode === "ai" ? "local" : "ai")}>
+            {mode === "ai" ? "AI mode: on" : "Use AI"}
+          </button>
+          <span>{mode === "ai" ? "Questions and recent AI turns go to OpenAI via Hugging Face. Avoid personal information."
+            : "AI answers with public portfolio facts · sends questions to OpenAI"}</span>
+        </div>}
         <form onSubmit={submit}>
           <label className="sr-only" htmlFor={id}>Your question about Ammar’s portfolio</label>
           <textarea
@@ -231,7 +244,7 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
           )}
         </form>
         <div className="resume-chat-footer">
-          <span>Source-based guide · questions stay in your browser</span>
+          <span>{mode === "ai" ? "AI may make mistakes · verify sources" : "Source-based guide · questions stay in your browser"}</span>
           <button type="button" disabled={!messages.length && !question.trim()} onClick={clearChat}>
             Clear chat
           </button>

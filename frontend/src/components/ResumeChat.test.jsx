@@ -196,3 +196,45 @@ test("a silent transport times out, aborts, and offers retry; clear chat cancels
     jest.useRealTimers();
   }
 });
+
+test("AI is opt-in, streams inline, and sends only bounded completed AI history in expanded view", async () => {
+  const { TextEncoder, TextDecoder } = require("util");
+  global.TextDecoder = TextDecoder;
+  const previous = global.fetch;
+  const calls = [];
+  global.fetch = jest.fn(async (_, options) => {
+    if (!options.method) return { ok: true, json: async () => ({ enabled: true }) };
+    calls.push(JSON.parse(options.body));
+    const data = new TextEncoder().encode('{"type":"delta","text":"Public factual answer."}\n{"type":"done","sources":["experience"]}\n');
+    let first = true;
+    return {
+      ok: true, headers: { get: () => "application/x-ndjson" },
+      body: { getReader: () => ({ read: async () => {
+        if (first) { first = false; return { value: data, done: false }; }
+        return { done: true };
+      }, cancel: async () => {} }) },
+    };
+  });
+  try {
+    renderChat("/", { transport: undefined });
+    const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
+    const optIn = await inline.findByRole("button", { name: "Use AI" });
+    expect(optIn).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(optIn);
+    expect(inline.getByText(/recent AI turns go to OpenAI/)).toBeInTheDocument();
+    fireEvent.click(inline.getByRole("button", { name: "What is his professional experience?" }));
+    await waitFor(() => expect(inline.getByRole("link", { name: "Experience" })).toBeInTheDocument());
+    expect(calls[0].history).toEqual([]);
+    fireEvent.click(inline.getByRole("button", { name: "Expand resume assistant" }));
+    const expanded = within(screen.getByRole("dialog"));
+    expect(expanded.getByRole("button", { name: "AI mode: on" })).toBeInTheDocument();
+    fireEvent.change(expanded.getByRole("textbox"), { target: { value: "And his skills?" } });
+    fireEvent.click(expanded.getByRole("button", { name: "Send question" }));
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1].history).toEqual([
+      { role: "user", content: "What is his professional experience?" },
+      { role: "assistant", content: "Public factual answer." },
+    ]);
+    await waitFor(() => expect(expanded.getByRole("button", { name: "Send question" })).toBeInTheDocument());
+  } finally { global.fetch = previous; }
+});

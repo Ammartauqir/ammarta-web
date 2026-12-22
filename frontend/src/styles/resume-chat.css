@@ -197,3 +197,11 @@
 @media screen and (max-width: 640px) {
   .resume-response-recovery button { min-height: 44px; }
 }
+
+@media screen {
+  .resume-ai-controls { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--site-muted); font-size: 11px; line-height: 1.35; }
+  .resume-ai-controls button { flex-shrink: 0; border: 1px solid var(--site-line); border-radius: 6px; padding: 5px 9px; color: var(--site-ink); font-size: 11px; }
+  .resume-ai-controls button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-raised); }
+  .resume-answer-mode { color: var(--site-muted); font-size: 11px; margin-bottom: 4px; }
+  .resume-response-recovery { flex-wrap: wrap; }
+}
