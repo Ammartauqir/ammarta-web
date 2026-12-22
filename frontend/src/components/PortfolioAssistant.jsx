@@ -1,191 +1,70 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { useAssistant } from "../context/AssistantContext";
-import { answerPortfolioQuestion } from "../services/portfolioGuide";
-import { projects } from "../data/portfolio";
+import ResumeChat from "./ResumeChat";
 import Icon from "./Icon";
 
 export default function PortfolioAssistant() {
-  const { open, projectId, openAssistant, closeAssistant } = useAssistant();
-  const dialog = useRef(null),
-    input = useRef(null),
-    bottom = useRef(null),
-    previousFocus = useRef(null);
-  const [question, setQuestion] = useState("");
-  const [messages, setMessages] = useState([]);
-  const project = projects.find((p) => p.id === projectId);
+  const { open, openAssistant, closeAssistant } = useAssistant();
+  const { pathname } = useLocation();
+  const dialog = useRef(null);
+  const input = useRef(null);
+  const closeButton = useRef(null);
+  const previousFocus = useRef(null);
+  const [scrolledPastInline, setScrolledPastInline] = useState(false);
+
+  // The homepage already has a working chat; only show the launcher once the
+  // visitor has scrolled past it. On other routes the launcher stays available.
   useEffect(() => {
-    if (open && !dialog.current.open) {
+    if (pathname !== "/") return;
+    const update = () => {
+      const inline = document.getElementById("homepage-resume-assistant");
+      const header = document.querySelector(".site-header");
+      setScrolledPastInline(Boolean(inline && inline.getBoundingClientRect().height > 0 && inline.getBoundingClientRect().bottom
+        <= (header?.getBoundingClientRect().bottom || 0)));
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    const modal = dialog.current;
+    if (open && !modal.open) {
       previousFocus.current = document.activeElement;
-      dialog.current.showModal();
-      input.current?.focus();
-    } else if (!open && dialog.current.open) {
-      dialog.current.close();
-      previousFocus.current?.focus?.();
+      modal.showModal();
+      // On phones, don't open the on-screen keyboard until the user taps the input.
+      if (window.matchMedia("(max-width: 640px)").matches) closeButton.current?.focus();
+      else input.current?.focus();
+    } else if (!open && modal.open) {
+      modal.close();
+      if (previousFocus.current?.isConnected) previousFocus.current.focus({ preventScroll: true });
+    }
+    if (open) {
+      const priorOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => { document.body.style.overflow = priorOverflow; };
     }
   }, [open]);
-  useEffect(() => {
-    if (open) bottom.current?.scrollIntoView({ block: "nearest" });
-  }, [messages, open]);
-  const ask = (text) => {
-    const cleaned = text.trim().slice(0, 600);
-    if (!cleaned) return;
-    setMessages((prev) =>
-      [
-        ...prev,
-        { question: cleaned, ...answerPortfolioQuestion(cleaned, projectId) },
-      ].slice(-12),
-    );
-    setQuestion("");
-    input.current?.focus();
-  };
+
   return (
     <>
-      <button
-        className="assistant-launcher"
-        onClick={() => openAssistant()}
-        aria-label="Open portfolio guide"
-      >
-        <Icon name="chat" size={21} />
-        <span>Ask about my work</span>
-        <span className="launcher-dot" />
-      </button>
-      <dialog
-        ref={dialog}
-        className="assistant-dialog"
-        aria-labelledby="assistant-title"
-        onCancel={(e) => {
-          e.preventDefault();
-          closeAssistant();
-        }}
-        onClick={(e) => {
-          if (e.target === dialog.current) closeAssistant();
-        }}
-      >
-        <div className="assistant-panel">
-          <header className="assistant-header">
-            <div className="assistant-emblem">
-              <Icon name="spark" />
-            </div>
-            <div>
-              <h2 id="assistant-title">A little context, on demand.</h2>
-              <p>Portfolio guide · answers from this site</p>
-            </div>
-            <button
-              className="icon-button"
-              aria-label="Close portfolio guide"
-              onClick={closeAssistant}
-            >
-              <Icon name="close" />
-            </button>
-          </header>
-          <div className="assistant-context">
-            {project ? (
-              <>EXPLORING / {project.name}</>
-            ) : (
-              <>EXPLORE THE PERSON BEHIND THE PROJECTS</>
-            )}
-          </div>
-          <div
-            className="assistant-conversation"
-            role="log"
-            aria-live="polite"
-            aria-label="Portfolio guide conversation"
-          >
-            <div className="assistant-welcome">
-              <span className="eyebrow">
-                HELLO, I’M AMMAR’S PORTFOLIO GUIDE.
-              </span>
-              <h3>
-                What would you
-                <br />
-                like to explore?
-              </h3>
-              <p>
-                I find answers in his published portfolio and link you to the
-                source. Questions stay in your browser.
-              </p>
-            </div>
-            <div className="assistant-suggestions">
-              {(project
-                ? [
-                    "Explain this project",
-                    "What was his contribution?",
-                    "Show evidence and limitations",
-                  ]
-                : [
-                    "What is his professional experience?",
-                    "What has he done in test automation?",
-                    "What are his technical skills?",
-                  ]
-              ).map((q) => (
-                <button key={q} onClick={() => ask(q)}>
-                  {q}
-                  <Icon name="diagonal" size={14} />
-                </button>
-              ))}
-            </div>
-            {messages.map((message, index) => (
-              <div className="assistant-exchange" key={index}>
-                <div className="visitor-message">{message.question}</div>
-                <div className="guide-message">
-                  <span className="small-label">PORTFOLIO GUIDE</span>
-                  <p>{message.text}</p>
-                  <div className="answer-sources">
-                    {message.sources.map((s) => (
-                      <Link key={s.to} to={s.to} onClick={closeAssistant}>
-                        {s.label}
-                        <Icon name="diagonal" size={13} />
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
-            <div ref={bottom} />
-          </div>
-          <div className="assistant-bottom">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                ask(question);
-              }}
-            >
-              <label className="sr-only" htmlFor="assistant-question">
-                Your question about Ammar’s portfolio
-              </label>
-              <input
-                ref={input}
-                id="assistant-question"
-                value={question}
-                maxLength={600}
-                onChange={(e) => setQuestion(e.target.value)}
-                placeholder="Ask about research, projects, or experience…"
-                autoComplete="off"
-              />
-              <button
-                className="icon-button"
-                type="submit"
-                disabled={!question.trim()}
-                aria-label="Send question"
-              >
-                <Icon name="arrow" size={19} />
-              </button>
-            </form>
-            <div className="assistant-disclosure">
-              <span>Source-based guide, not generative AI.</span>
-              <button
-                disabled={!messages.length}
-                onClick={() => setMessages([])}
-              >
-                Clear chat
-              </button>
-            </div>
-            <Link to="/about#cv" className="assistant-ai-link" onClick={closeAssistant}>
-              View experience and CV <Icon name="diagonal" size={13} />
-            </Link>
-          </div>
-        </div>
+      {(pathname !== "/" || scrolledPastInline) && (
+        <button type="button" className="assistant-launcher resume-chat-launcher"
+          onClick={() => openAssistant()} aria-label="Open portfolio guide">
+          <Icon name="chat" size={20} /><span>Ask about my work</span>
+        </button>
+      )}
+      <dialog ref={dialog} className="resume-dialog"
+        aria-labelledby="expanded-resume-assistant-title"
+        onCancel={(event) => { event.preventDefault(); closeAssistant(); }}
+        onClick={(event) => { if (event.target === dialog.current) closeAssistant(); }}>
+        <ResumeChat expanded titleId="expanded-resume-assistant-title"
+          closeButtonRef={closeButton} inputRef={input} />
       </dialog>
     </>
   );
