@@ -10,6 +10,10 @@ Personal portfolio monorepo for [www.ammarta.com](https://www.ammarta.com).
 The AI resume chatbot stays in a separate repo / Hugging Face Space:  
 [AmmarTauqir/virtual_resume](https://huggingface.co/spaces/AmmarTauqir/virtual_resume).
 
+## Portfolio roadmap
+
+See [ROADMAP.md](ROADMAP.md) for the prioritized product backlog, issue links, dependencies and application-readiness release gate. Track implementation status and acceptance criteria in [GitHub Issues](https://github.com/Ammartauqir/ammarta-web/issues).
+
 ## Local development
 
 ### Backend
