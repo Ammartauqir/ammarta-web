@@ -63,8 +63,8 @@ export default function ContactPage() {
             <em>I’m all ears.</em>
           </h1>
           <p>
-            A research question, a collaboration, or an interesting engineering
-            challenge. Tell me a little about it.
+            For engineering roles, research collaborations or technical questions,
+            please get in touch.
           </p>
         </div>
         <div className="contact-layout">

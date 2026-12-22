@@ -56,3 +56,29 @@ test("contact questions use the published contact details and no availability pr
   expect(answer.text).toContain("ammar.tauqir2@gmail.com");
   expect(answer.text).toContain("confirmed directly");
 });
+
+test("CV and guide agree on current, testing and consultancy roles", () => {
+  const answer = answerPortfolioQuestion("What is his professional experience?");
+  expect(answer.text).toMatch(/Software Engineer · e.solutions GmbH/);
+  expect(answer.text).toMatch(/Software Test Engineer · e.solutions GmbH/);
+  expect(answer.text).toMatch(/ALTEN GmbH/);
+});
+
+test.each([
+  ["What has he done in test automation?", "test-automation"],
+  ["Explain his code generator", "developer-tools"],
+  ["What did he do in thermal management?", "embedded-systems"],
+  ["Explain the ESP32 dashboard", "esp32-dashboard"],
+  ["Tell me about myStudyDreams", "study-assistant"],
+])("routes professional and independent questions: %s", (question, id) => {
+  expect(answerPortfolioQuestion(question).sources[0].to.split("#")[0]).toBe(`/projects/${id}`);
+});
+
+test("education and language questions use the shared records", () => {
+  expect(answerPortfolioQuestion("What is his education?").text).toMatch(/2012–2016/);
+  expect(answerPortfolioQuestion("What languages does he speak?").text).toMatch(/German · certified B1/);
+});
+
+test("does not claim to know confidential customer details", () => {
+  expect(answerPortfolioQuestion("What is the confidential customer name?").text).toMatch(/not part of this public portfolio/);
+});

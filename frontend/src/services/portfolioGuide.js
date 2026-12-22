@@ -1,4 +1,4 @@
-import { experience, interests, profile, projects } from "../data/portfolio";
+import { education, experience, interests, languages, profile, projects, skills } from "../data/portfolio";
 
 const words = (text) =>
   text
@@ -40,11 +40,16 @@ export function answerPortfolioQuestion(question, projectId = null) {
     (p) =>
       q.includes(p.name.toLowerCase()) ||
       q.includes(p.id) ||
-      (p.id === "thermal-vision" && /thermal/.test(q)) ||
+      (p.id === "thermal-vision" && /thermal (vision|video|imaging|camera)|breathing/.test(q)) ||
+      (p.id === "embedded-systems" && /gateway|power management|startup|shutdown|thermal management/.test(q)) ||
+      (p.id === "developer-tools" && /code generator|code generation|state.machine|developer tools/.test(q)) ||
+      (p.id === "test-automation" && /test automation|system.test|regression test|jenkins pipeline/.test(q)) ||
+      (p.id === "esp32-dashboard" && /esp32|touchscreen/.test(q)) ||
+      (p.id === "portfolio-assistant" && /résumé assistant|resume assistant|portfolio assistant|chatbot/.test(q)) ||
       (p.id === "lidar-segmentation" && /lidar|point.cloud/.test(q)) ||
       (p.id === "camera-localization" && /camera|localization/.test(q)) ||
       (p.id === "autonomous-flight" && /plane|flight/.test(q)) ||
-      (p.id === "study-assistant" && /study|education/.test(q)) ||
+      (p.id === "study-assistant" && /mystudydreams|study assistant|student profiles/.test(q)) ||
       (p.id === "smart-home" && /smart.home|home.automation|mqtt/.test(q)),
   );
   const project = namedProject || context;
@@ -57,7 +62,7 @@ export function answerPortfolioQuestion(question, projectId = null) {
       text: "That information is not available in this portfolio. Please ask Ammar directly rather than infer personal details or commitments.",
       sources: [source("Contact Ammar", "/contact")],
     };
-  if (/contact|email|reach|hire|availability|available/.test(q))
+  if (/contact|email|reach him|hire|availability|is he available/.test(q))
     return {
       text: `You can reach Ammar at ${profile.email}. He is based in ${profile.location}. Current availability and collaboration arrangements should be confirmed directly with him.`,
       sources: [source("Contact details", "/contact")],
@@ -68,15 +73,22 @@ export function answerPortfolioQuestion(question, projectId = null) {
     )
   )
     return {
-      text: `Ammar Tauqir is a software engineer based in ${profile.location}. His background connects electrical engineering, automation and robotics, automotive software, and perception. His work includes LiDAR semantic segmentation and camera-based localization.`,
+      text: `Ammar Tauqir is a software engineer based in ${profile.location}. He works at e.solutions on embedded software, developer tools, test automation and CI/CD. His research background includes LiDAR semantic segmentation and camera-based localization.`,
       sources: [
         source("About Ammar", "/about"),
         source("Selected work", "/projects"),
       ],
     };
   if (
+    /salary|private|internal source|confidential|customer name|phone number|home address/.test(q)
+  )
+    return {
+      text: "Those details are not part of this public portfolio. Please contact Ammar for information he can share.",
+      sources: [source("Contact Ammar", "/contact")],
+    };
+  if (
     project &&
-    /result|benchmark|accurac|evidence|limitation|code|github|report|paper|dataset/.test(
+    /result|benchmark|accurac|evidence|limitation|source code|github|report|paper|dataset/.test(
       q,
     )
   )
@@ -111,11 +123,16 @@ export function answerPortfolioQuestion(question, projectId = null) {
     /educat|degree|university|master|bachelor|cv|resume|qualification/.test(q)
   )
     return {
-      text: "Ammar has an M.Sc. in Automation & Robotics from TU Dortmund (2018–2021), and a B.Sc. in Electrical Engineering from the University of the Punjab (2013–2017). His experience connects embedded systems, automotive software, and perception.",
+      text: education.map((item) => `${item.degree} · ${item.institution} (${item.date})`).join("\n\n"),
       sources: [
         source("Education & experience", "/about#education"),
         source("Print / save profile as PDF", "/about#cv"),
       ],
+    };
+  if (/language|german|deutsch|english|urdu|sprach/.test(q))
+    return {
+      text: languages.join("\n"),
+      sources: [source("Languages & qualifications", "/about#languages")],
     };
   if (/research|phd|academic|thesis|publication|paper/.test(q))
     return {
@@ -129,16 +146,15 @@ export function answerPortfolioQuestion(question, projectId = null) {
   if (/experience|career|job|automotive|professional|background/.test(q))
     return {
       text: experience
-        .slice(0, 4)
         .map((e) => `${e.role} · ${e.place} (${e.date})\n${e.detail}`)
         .join("\n\n"),
       sources: [source("Experience timeline", "/about#experience")],
     };
   if (
-    /skill|python|react|flask|linux|program|typescript|c\+\+|tech stack/.test(q)
+    /skill|python|react|flask|linux|program|typescript|c\+\+|tech stack|jenkins|docker|ci\/cd/.test(q)
   )
     return {
-      text: "His profile lists Python, C/C++, JavaScript, TypeScript, Linux, SQL, React, and Flask. His project background spans machine learning, sensor fusion, embedded systems, robotics, and automotive software. See individual projects for context rather than assuming every technology was used in every project.",
+      text: skills.map((group) => `${group.area}: ${group.tools.join(", ")}`).join("\n\n") + "\n\nSee individual projects for context; not every tool was used on every project.",
       sources: [
         source("Technical background", "/about#skills"),
         source("Explore projects", "/projects"),
@@ -155,7 +171,7 @@ export function answerPortfolioQuestion(question, projectId = null) {
     };
   if (/project|work|built|build/.test(q))
     return {
-      text: "Explore LiDAR semantic segmentation, RGB + thermal perception, camera-based localization, an AI study assistant, and autonomous RC systems. Choose a project for its approach, Ammar’s contribution, and available evidence.",
+      text: "Explore developer tools, system-test automation, embedded software, LiDAR semantic segmentation, camera localization, myStudyDreams and independent embedded and AI projects. Choose a case study for the approach, contribution and evidence.",
       sources: projects
         .slice(0, 3)
         .map((p) => source(p.name, `/projects/${p.id}`)),
@@ -190,7 +206,7 @@ export function answerPortfolioQuestion(question, projectId = null) {
       sources: [source("Related project", `/projects/${ranked[0].project.id}`)],
     };
   return {
-    text: "I don’t have a supported answer to that in this portfolio. I can help with research, projects, education, skills, and experience. For other questions, contact Ammar or try the separate AI résumé chat.",
+    text: "I don’t have a supported answer to that in this portfolio. I can help with research, projects, education, skills, and experience. For other questions, contact Ammar.",
     sources: [
       source("Research", "/research"),
       source("Contact Ammar", "/contact"),

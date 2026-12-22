@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAssistant } from "../context/AssistantContext";
 import { answerPortfolioQuestion } from "../services/portfolioGuide";
-import { profile, projects } from "../data/portfolio";
+import { projects } from "../data/portfolio";
 import Icon from "./Icon";
 
 export default function PortfolioAssistant() {
@@ -114,8 +114,8 @@ export default function PortfolioAssistant() {
                     "Show evidence and limitations",
                   ]
                 : [
-                    "What is his research background?",
-                    "Which projects has he built?",
+                    "What is his professional experience?",
+                    "What has he done in test automation?",
                     "What are his technical skills?",
                   ]
               ).map((q) => (
@@ -181,18 +181,9 @@ export default function PortfolioAssistant() {
                 Clear chat
               </button>
             </div>
-            <a
-              href={profile.aiResume}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="assistant-ai-link"
-            >
-              Prefer a longer conversation? Open the AI résumé chat{" "}
-              <Icon name="diagonal" size={13} />
-            </a>
-            <span className="assistant-external-note">
-              AI chat opens on Hugging Face and has separate data handling.
-            </span>
+            <Link to="/about#cv" className="assistant-ai-link" onClick={closeAssistant}>
+              View experience and CV <Icon name="diagonal" size={13} />
+            </Link>
           </div>
         </div>
       </dialog>

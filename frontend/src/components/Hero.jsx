@@ -13,24 +13,25 @@ export default function Hero() {
         <div className="hero-grid">
           <div className="hero-copy">
             <div className="eyebrow hero-enter">
-              <span className="status-dot" /> SOFTWARE · ROBOTICS · AI
+              <span className="status-dot" /> SOFTWARE ENGINEER · INGOLSTADT
             </div>
             <h1 id="hero-title" className="hero-enter">
-              Engineering
+              Software for
               <br />
-              intelligence for
-              <br />
-              the <em>physical world.</em>
+              <em>real systems.</em>
             </h1>
             <p className="hero-description hero-enter">
-              I’m Ammar, a software engineer in Germany.
-              <br />I build at the intersection of perception, robotics,
-              <br className="desktop-break" /> and AI—with curiosity as the
-              common thread.
+              I’m Muhammad Ammar Tauqir, a software engineer at e.solutions
+              GmbH. I work on embedded automotive software, developer tools,
+              test automation and CI/CD, with a background in robotics and
+              computer vision.
             </p>
             <div className="hero-actions hero-enter">
-              <Link to="/projects" className="button button-primary">
-                Explore my work <Icon name="diagonal" size={17} />
+              <Link to="/about#cv" className="button button-primary">
+                Experience & CV <Icon name="diagonal" size={17} />
+              </Link>
+              <Link to="/projects" className="text-link">
+                Selected work <Icon name="arrow" size={17} />
               </Link>
               <button className="text-button" onClick={() => openAssistant()}>
                 Ask about my work <Icon name="chat" size={17} />

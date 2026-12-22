@@ -3004,3 +3004,9 @@ div[id] {
     display: none;
   }
 }
+
+/* Resume skill groups reuse the portfolio's existing responsive tag styling. */
+.skill-groups { display: grid; gap: 20px; }
+.skill-groups h3 { margin: 0 0 8px; font-size: 15px; }
+#professional-focus .interest .text-link { margin-top: 16px; }
+.about-intro h1 em { white-space: normal; }
