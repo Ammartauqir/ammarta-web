@@ -27,7 +27,7 @@ export default function Header() {
           </span>
           <span>
             Ammar Tauqir
-            <span className="wordmark-sub">ENGINEER & EXPLORER</span>
+            <span className="wordmark-sub">SOFTWARE ENGINEER</span>
           </span>
         </Link>
         <nav
@@ -36,9 +36,9 @@ export default function Header() {
           aria-label="Primary navigation"
         >
           {[
-            ["/research", "Research"],
+            ["/about", "Experience"],
             ["/projects", "Work"],
-            ["/about", "About"],
+            ["/research", "Research"],
             ["/blog", "Notes"],
           ].map(([to, label]) => (
             <NavLink key={to} to={to}>

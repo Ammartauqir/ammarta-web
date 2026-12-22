@@ -7,11 +7,36 @@ import Observatory from "./Observatory";
 import Reveal from "./Reveal";
 import Icon from "./Icon";
 import portrait from "../assets/AmmarTauqir_crop1.jpg";
+import { professionalFocus } from "../data/portfolio";
 
 export default function HomePage() {
   return (
     <>
       <Hero />
+      <section className="paper-section section" id="professional-focus">
+        <div className="container">
+          <Reveal className="section-heading">
+            <div>
+              <h2>What I work on</h2>
+              <p>Professional software development, validation and embedded systems.</p>
+            </div>
+            <Link to="/about#experience" className="text-link">
+              Experience timeline <Icon name="arrow" size={17} />
+            </Link>
+          </Reveal>
+          <div className="interest-grid">
+            {professionalFocus.map((item) => (
+              <Reveal className="interest" key={item.project}>
+                <h3>{item.title}</h3>
+                <p>{item.detail}</p>
+                <Link to={`/projects/${item.project}`} className="text-link">
+                  Read the case study <Icon name="diagonal" size={15} />
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
       <Projects />
       <ResearchSection />
       <Observatory />
@@ -41,9 +66,9 @@ export default function HomePage() {
               understanding.
             </p>
             <p>
-              Today, I work in automotive software and explore perception,
-              robotics, and useful AI. Outside the code, there’s family, travel,
-              and the next good meal.
+              Today, I develop and validate automotive software. I bring
+              that systems-engineering mindset to personal projects in embedded
+              devices, web applications and applied AI.
             </p>
             <Link to="/about" className="text-link">
               More about my journey <Icon name="arrow" size={17} />

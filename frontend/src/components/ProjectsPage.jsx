@@ -17,12 +17,11 @@ export default function ProjectsPage() {
             Curiosity, <em>put to work.</em>
           </h1>
           <p>
-            From point clouds to physical systems. A closer look at the
-            questions, approaches, and engineering behind my work.
+            Professional engineering, research and independent projects. Each case study explains my contribution and the available evidence.
           </p>
         </div>
         <div className="project-filters" aria-label="Filter projects">
-          {["All work", "Perception", "Robotics", "Applied AI"].map((label) => (
+          {["All work", ...new Set(projects.map((project) => project.category))].map((label) => (
             <button
               key={label}
               aria-pressed={filter === label}
@@ -32,7 +31,7 @@ export default function ProjectsPage() {
               {label}
             </button>
           ))}
-          <span aria-live="polite">{filtered.length} explorations</span>
+          <span aria-live="polite">{filtered.length} projects</span>
         </div>
         <div className="projects-grid archive-grid">
           {filtered.map((project) => (

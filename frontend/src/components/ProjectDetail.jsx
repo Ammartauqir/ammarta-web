@@ -76,6 +76,13 @@ export default function ProjectDetail() {
               <span className="small-label">04 / EVIDENCE & LIMITATIONS</span>
               <h2>Keeping the claims grounded.</h2>
               <p>{project.evidence}</p>
+              {project.links?.map((link) => (
+                <p key={link.url}>
+                  <a className="text-link" href={link.url} target="_blank" rel="noopener noreferrer">
+                    {link.label} <Icon name="diagonal" size={16} />
+                  </a>
+                </p>
+              ))}
               <Link to="/contact" className="text-link">
                 Ask for further detail <Icon name="arrow" size={16} />
               </Link>

@@ -19,7 +19,7 @@ export default function Projects() {
           </Link>
         </Reveal>
         <div className="projects-grid">
-          {projects.slice(0, 2).map((project, index) => (
+          {projects.filter((project) => ["lidar-segmentation", "camera-localization", "study-assistant", "esp32-dashboard"].includes(project.id)).map((project, index) => (
             <Reveal key={project.id} delay={index * 100}>
               <ProjectCard project={project} index={index} />
             </Reveal>

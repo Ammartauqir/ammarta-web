@@ -33,7 +33,7 @@ export default function Footer() {
           <nav aria-label="Footer navigation">
             <Link to="/research">Research</Link>
             <Link to="/projects">Work</Link>
-            <Link to="/about">About</Link>
+            <Link to="/about">Experience & CV</Link>
             <Link to="/blog">Notes</Link>
             <Link to="/sandbox">Observatory</Link>
           </nav>

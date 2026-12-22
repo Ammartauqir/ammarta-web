@@ -23,9 +23,9 @@ function RouteEffects() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
     const names = {
-      "/": "Software, Robotics & AI",
+      "/": "Software Engineer | Embedded, Automation & Robotics",
       "/research": "Research",
-      "/about": "About & Academic Profile",
+      "/about": "Experience & CV",
       "/projects": "Selected Work",
       "/blog": "Neuron Notes",
       "/blog/agentic-ai": "Agentic AI",
@@ -37,7 +37,7 @@ function RouteEffects() {
     document.title = `${title} | Ammar Tauqir`;
     const description =
       project?.summary ||
-      "Ammar Tauqir — software engineer exploring perception, robotics, and useful AI. Projects, research interests, and engineering notes.";
+      "Ammar Tauqir — software engineer in Ingolstadt with experience in embedded software, developer tools, test automation, CI/CD, robotics and computer vision.";
     document
       .querySelector('meta[name="description"]')
       ?.setAttribute("content", description);

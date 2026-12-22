@@ -8,9 +8,89 @@ export const profile = {
   aiResume: "https://huggingface.co/spaces/AmmarTauqir/virtual_resume",
 };
 
-// Descriptions draw from the existing portfolio. Do not add results, publication
-// status, or individual contributions without the author's supporting material.
+export const professionalFocus = [
+  {
+    title: "Software engineering & developer tools",
+    detail: "C++ code generation, developer tooling, and software build and release workflows.",
+    project: "developer-tools",
+  },
+  {
+    title: "Test automation & CI/CD",
+    detail: "System, integration and regression testing, reusable automation and scheduled Jenkins pipelines.",
+    project: "test-automation",
+  },
+  {
+    title: "Embedded software & robotics",
+    detail: "Embedded infotainment software, power management, camera-based localization and 3D perception.",
+    project: "embedded-systems",
+  },
+];
+
+export const education = [
+  { date: "2018–2021", degree: "M.Sc. Automation & Robotics", institution: "TU Dortmund, Germany" },
+  { date: "2012–2016", degree: "B.Sc. Electrical Engineering", institution: "University of the Punjab, Pakistan" },
+];
+
+export const skills = [
+  { area: "Software & systems", tools: ["C", "C++", "Python", "Linux", "Bash", "Git"] },
+  { area: "Automation & delivery", tools: ["Jenkins", "Groovy", "Docker", "CI/CD", "System & integration testing"] },
+  { area: "Robotics & perception", tools: ["OpenCV", "PyTorch", "LiDAR", "ROS", "CAN", "Sensor fusion"] },
+  { area: "Web & applied AI", tools: ["TypeScript", "Next.js", "React", "Supabase", "Gradio", "OpenAI API"] },
+];
+
+export const languages = ["English · business fluent", "German · certified B1", "Urdu · native"];
+
+// Public-facing summaries only: no employer source code, internal names, private links,
+// customer data, or unsupported impact figures.
 export const projects = [
+  {
+    id: "developer-tools",
+    title: "Developer tools & code generation",
+    name: "Developer tools",
+    category: "Software engineering",
+    year: "Professional work",
+    type: "Automotive software · e.solutions",
+    visual: "ai",
+    summary: "Helping transform structured specifications into C++ state-machine code and automating software delivery.",
+    tags: ["C++", "JSON", "Developer tooling", "CI/CD"],
+    question: "How can teams reduce repetitive development and release work?",
+    approach: "Use structured specifications to generate state-machine code, and automate recurring build and release steps through CI pipelines.",
+    contribution: "I contributed to a generator that produces C++ state-machine code from JSON specifications and created Jenkins build and release pipelines.",
+    next: "A possible independent demonstration would use a small, original state-machine specification, generated code and automated tests.",
+    evidence: "This is a qualitative, public-facing summary of professional work. Employer code, specifications and internal results are not published, and no numerical productivity improvement is claimed.",
+  },
+  {
+    id: "test-automation",
+    title: "Automating system-level validation",
+    name: "Test automation",
+    category: "Software engineering",
+    year: "Professional work",
+    type: "Automotive software · e.solutions",
+    visual: "ai",
+    summary: "Connecting reusable infotainment system-test tooling with continuous integration and recurring validation.",
+    tags: ["System testing", "Jenkins", "CI/CD", "Automation"],
+    question: "How can repeatable integration and regression checks become part of a team's routine?",
+    approach: "Combine system-test tooling, repeatable test workflows and scheduled CI runs to exercise software consistently.",
+    contribution: "I co-developed a system-test automation tool, redesigned automation for integration into CI/CD, and created Jenkins pipelines for scheduled system, integration and regression tests.",
+    next: "A standalone example could demonstrate deterministic replay, failure reporting and CI integration using public or synthetic inputs.",
+    evidence: "Shared ownership is intentional. Internal test assets, logs and performance figures are not included; no quantified savings or coverage results are claimed.",
+  },
+  {
+    id: "embedded-systems",
+    title: "Reliable embedded software",
+    name: "Embedded software",
+    category: "Embedded systems",
+    year: "Professional work",
+    type: "Automotive gateway & infotainment",
+    visual: "localization",
+    summary: "Developing and testing gateway software and device behavior across startup, shutdown and thermal management.",
+    tags: ["Embedded software", "C++", "Linux", "Validation"],
+    question: "How do embedded devices behave predictably throughout their operating lifecycle?",
+    approach: "Develop and validate device lifecycle behavior, including startup and shutdown, and contribute to thermal management.",
+    contribution: "I developed and tested infotainment gateway software, implemented and tested power-management behavior, and contributed to a thermal management service.",
+    next: "Independent device and state-machine examples can demonstrate lifecycle testing without exposing employer-specific software.",
+    evidence: "This overview omits proprietary specifications, source code and customer details. No reliability or latency benchmark is claimed.",
+  },
   {
     id: "lidar-segmentation",
     title: "Understanding a world of points",
@@ -20,14 +100,14 @@ export const projects = [
     type: "Master’s thesis · Continental ADAS",
     visual: "lidar",
     summary:
-      "Exploring semantic understanding of LiDAR point clouds for automotive perception.",
+      "Training and evaluating semantic segmentation models for automotive LiDAR point clouds across datasets.",
     tags: ["3D perception", "Machine learning", "LiDAR"],
     question:
       "How can a system turn an unstructured point cloud into a meaningful understanding of its surroundings?",
     approach:
-      "My internship and master’s thesis at Continental ADAS involved implementing LiDAR point-cloud semantic segmentation with machine-learning methods, including point-wise classification and 3D convolutional networks.",
+      "During my internship and master’s thesis at Continental ADAS, I trained a 3D U-Net to assign LiDAR points to 18 road-scene categories, compared performance across datasets, and evaluated model changes in ablation studies.",
     contribution:
-      "Implementation of LiDAR semantic-segmentation methods during my internship and master’s thesis.",
+      "Training and evaluation of semantic-segmentation models, including cross-dataset comparison and ablation experiments.",
     next: "Cross-dataset generalization, robustness to sparse observations, and the relationship between perception quality and downstream decisions.",
     evidence:
       "This overview describes the work listed in my profile. A thesis PDF, reproducible benchmark, and public implementation are not linked here; please contact me for further details.",
@@ -37,18 +117,18 @@ export const projects = [
     title: "Seeing beyond visible light",
     name: "Thermal Vision System",
     category: "Perception",
-    year: "Exploration",
-    type: "RGB + thermal imaging",
+    year: "2020",
+    type: "Thermal imaging · collaboration",
     visual: "thermal",
     summary:
-      "Bringing RGB and thermal information together to explore richer visual perception.",
+      "Tracking breathing patterns from thermal video for an art installation.",
     tags: ["Sensor fusion", "Computer vision", "Thermal imaging"],
     question:
       "What can complementary sensors reveal when a single view is incomplete?",
     approach:
-      "My portfolio work includes real-time RGB and thermal fusion, object detection and tracking, and a thermal-camera breathing-pattern detector with nose tracking.",
+      "In a 2020 project with the Academy of Theater and Digitality, I tracked the nose in thermal images and analysed temperature changes to detect breathing patterns.",
     contribution:
-      "Work on RGB + thermal perception pipelines and thermal-camera tracking, as described in my project background.",
+      "Thermal-camera nose tracking and temperature-pattern analysis.",
     next: "Comparing individual sensors with fused inputs under controlled changes in illumination, with explicit accuracy and latency measurements.",
     evidence:
       "The interactive comparison on this website is a synthetic illustration, not a thermal capture or an evaluation of this project. Measured results and public code are not supplied here.",
@@ -67,33 +147,66 @@ export const projects = [
     question:
       "How can cameras provide useful position estimates inside a logistics environment?",
     approach:
-      "As a research assistant at TU Dortmund’s FLW InnovationLab, I developed a camera-based localization system for logistics halls. My related project experience includes multi-view triangulation and camera-based pose estimation.",
+      "As a research assistant at TU Dortmund’s FLW InnovationLab, I developed Python software that synchronized images from multiple cameras and triangulated keypoints to estimate 3D object positions in logistics halls.",
     contribution:
-      "Development of the camera-based localization system during my research-assistant role.",
+      "Development of the camera synchronization and multi-view localization software during my research-assistant role.",
     next: "Understanding sensitivity to camera placement, calibration error, and temporary occlusion.",
     evidence:
       "The role and project are described in my existing profile. Quantitative localization results, datasets, and a public implementation are not linked here.",
   },
   {
     id: "study-assistant",
+    links: [{ label: "Visit myStudyDreams", url: "https://www.mystudydreams.com" }],
     title: "Making knowledge more approachable",
-    name: "AI-Powered Study Assistant",
+    name: "myStudyDreams",
     category: "Applied AI",
     year: "Exploration",
-    type: "AI for education",
+    type: "Independent web application",
     visual: "ai",
     summary:
-      "An education-focused project exploring summarization, study plans, quizzes, and question answering.",
-    tags: ["Applied AI", "Education", "Full stack"],
+      "A web application helping international students prepare to study in Germany.",
+    tags: ["Next.js", "TypeScript", "Supabase", "Applied AI"],
     question:
-      "How can AI help people engage with learning material more effectively?",
+      "How can student guidance and profile management be made more reliable and accessible?",
     approach:
-      "The study-assistant project described in my portfolio brings together AI summarization, personalized study plans, quizzes, flashcards, and natural-language question answering.",
+      "The platform includes student intake and profiles, study-readiness guidance, study-direction support and cost estimation. The web application uses Next.js, TypeScript and Supabase for its profile workflow.",
     contribution:
-      "Education-focused software and AI exploration, alongside my work on myStudyDreams.com.",
-    next: "Evaluating factual accuracy and usefulness against a simple baseline, rather than assuming generated content improves learning.",
+      "I built sign-in and student profiles, including version checks to prevent conflicting updates from overwriting newer edits.",
+    next: "Evaluate guidance accuracy, improve the application journey and test profile-update edge cases.",
     evidence:
-      "This is a project overview. No controlled learning-outcome study or benchmark is claimed. Contact me for the current implementation status.",
+      "The case study describes implemented functionality, not a measured improvement in student outcomes. The public website is linked below.",
+  },
+  {
+    id: "portfolio-assistant",
+    title: "An interactive résumé assistant",
+    name: "Portfolio assistant",
+    category: "Applied AI",
+    year: "Independent project",
+    type: "Python · Gradio · OpenAI API",
+    visual: "ai",
+    summary: "A question-answering interface for exploring professional experience and projects.",
+    tags: ["Python", "Gradio", "OpenAI API", "Grounding"],
+    question: "How can visitors ask specific questions about a résumé while keeping unsupported answers explicit?",
+    approach: "Provide a conversational interface using résumé material as context, with explicit handling of questions the available material does not answer. This portfolio also includes a separate browser-local guide.",
+    contribution: "I built the independent Python and Gradio chatbot and integrated the OpenAI API.",
+    next: "Evaluate answers against approved public profile facts in English and German, including questions that cannot be answered.",
+    evidence: "The external chatbot and the local portfolio guide are separate implementations. The external chatbot is not linked here pending a review of its résumé knowledge base. No accuracy benchmark is claimed.",
+  },
+  {
+    id: "esp32-dashboard",
+    title: "An ESP32 touchscreen dashboard",
+    name: "ESP32 dashboard",
+    category: "Embedded systems",
+    year: "Independent project",
+    type: "Embedded C++ · connected device",
+    visual: "localization",
+    summary: "A personal touchscreen device combining system status, volume controls and a Wi-Fi-synchronized clock.",
+    tags: ["ESP32", "C++", "Wi-Fi", "User interface"],
+    question: "How can an embedded interface surface useful system information and controls?",
+    approach: "Use ESP32 firmware to display system status and time and provide a touchscreen interface for volume control.",
+    contribution: "I wrote the C++ firmware for the dashboard's volume controls, system status and Wi-Fi-synchronized clock.",
+    next: "Prepare a shareable demonstration and test reconnection behavior.",
+    evidence: "The project is described without a public source link or measurements. A demo and reproducible setup are not yet published here.",
   },
   {
     id: "autonomous-flight",
@@ -141,16 +254,22 @@ export const projects = [
 
 export const experience = [
   {
-    date: "2022 — present",
-    role: "Software Developer",
+    date: "Late 2024 — present",
+    role: "Software Engineer",
     place: "e.solutions GmbH",
-    detail: "Developing testing tools for automotive infotainment systems.",
+    detail: "Embedded software, developer tooling and release engineering.",
+  },
+  {
+    date: "2022 — 2024",
+    role: "Software Test Engineer",
+    place: "e.solutions GmbH",
+    detail: "Co-developed system-test tooling, redesigned test automation and integrated recurring validation into CI/CD.",
   },
   {
     date: "2021 — 2022",
     role: "Engineering Consultant",
-    place: "Alten GmbH",
-    detail: "Automotive infotainment development and testing at e.solutions.",
+    place: "ALTEN GmbH · assigned to e.solutions",
+    detail: "Developed and tested software for an automotive infotainment gateway.",
   },
   {
     date: "2020 — 2021",
@@ -169,7 +288,7 @@ export const experience = [
     date: "2017 — 2018",
     role: "Embedded Systems Engineer",
     place: "AVIACELL Technologies",
-    detail: "Algorithms for ADAS systems on embedded ECUs.",
+    detail: "Implemented camera-based vehicle speed estimation and lane departure warning algorithms in C/C++, with embedded controller work and CAN simulation.",
   },
 ];
 

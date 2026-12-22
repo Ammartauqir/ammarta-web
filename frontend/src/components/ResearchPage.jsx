@@ -49,7 +49,7 @@ export default function ResearchPage() {
             </Link>
           </div>
           <div className="research-experience">
-            {[projects[0], projects[2]].map((p) => (
+            {projects.filter((p) => ["lidar-segmentation", "camera-localization"].includes(p.id)).map((p) => (
               <Link key={p.id} to={`/projects/${p.id}`}>
                 <span className="small-label">
                   {p.year} / {p.type}
