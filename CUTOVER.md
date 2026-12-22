@@ -50,3 +50,15 @@ The [22 December 2026 run](https://github.com/Ammartauqir/ammarta-web/actions/ru
 4. Rolling back disables automatic production alias assignment. After a fix is tested, promote the intended new production deployment to resume normal domain assignment. Do not assume a subsequent push automatically restores the alias.
 
 The separate Render backend and external chatbot are not changed by this frontend procedure.
+
+
+### Recovery result — 22 December 2026
+
+- Owner replaced the rejected Actions token directly in repository secrets. [Workflow run 7, attempt 2](https://github.com/Ammartauqir/ammarta-web/actions/runs/51063085475) passed: previous frontend/backend tests succeeded, the configuration pull and build succeeded, and production deployment succeeded.
+- [Production deployment](https://vercel.com/ammartauqirs-projects/ammarta-frontend/EmueANQ3G4i2i9TrspABk2QQy1FG) is READY and the canonical alias points at it. Deployed commit: `7f7991b5ae02b263a9f5a41e03aaa601bfaff492` on `main`. Later commits changed documentation only; no application changes were excluded by the retry.
+- Live smoke tests: HTTP 200 on canonical and deep-link routes; apex redirect; seven pages at 1440px and 390px, including the experience anchor, projects, developer-tools case study, myStudyDreams, research and contact; deep-link reload; portfolio guide career answer; no horizontal overflow or unhandled browser exceptions.
+- TLS verification succeeded in HTTP checks. The browser test runner needed its proxy-CA trust bypass for rendering checks; no production security settings were changed.
+- Contact form UI and required-input validation passed; all non-read HTTP requests were blocked during the smoke test, so no email was sent. Actual email delivery remains part of AW-005.
+- A filtered Vercel runtime log check returned no error/fatal entries for this deployment. This is a static frontend and there are no configured log drains; long-term monitoring remains a separate task.
+
+See [AW-001](https://github.com/Ammartauqir/ammarta-web/issues/4) for completion details.
