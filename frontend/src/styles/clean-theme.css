@@ -1,0 +1,110 @@
+/* The public interface uses a restrained, responsive black/light design.
+   Technical illustrations keep their own meaningful colors. */
+@media screen {
+  .header-inner { height: 72px; }
+  .wordmark { font-size: 17px; font-weight: 650; letter-spacing: -.4px; }
+  .primary-nav { font-size: 14px; }
+  .primary-nav > a { color: var(--site-muted); }
+  .primary-nav > a:hover, .primary-nav > a.active { color: var(--site-ink); }
+  .icon-button.theme-toggle { border: 1px solid var(--site-line); }
+  .profile-hero {
+    padding: 73px 0 69px;
+    background: var(--site-bg);
+    color: var(--site-ink);
+    text-align: center;
+  }
+  .profile-intro { max-width: 760px; display: flex; flex-direction: column; align-items: center; }
+  .profile-photo {
+    width: 144px; height: 144px; border-radius: 50%; object-fit: cover;
+    border: 1px solid var(--site-line);
+    background: var(--site-surface);
+  }
+  .profile-location {
+    display: flex; align-items: center; gap: 5px;
+    margin-top: 23px; color: var(--site-muted); font-size: 13px;
+  }
+  .profile-hero h1 {
+    font-size: clamp(35px, 5vw, 56px); line-height: 1.14; letter-spacing: -.045em;
+    font-weight: 700; margin: 13px 0 10px;
+  }
+  .profile-role { font-size: 19px; font-weight: 500; line-height: 1.5; }
+  .profile-description {
+    max-width: 630px; color: var(--site-muted); font-size: 16px;
+    line-height: 1.75; margin-top: 16px; text-wrap: pretty;
+  }
+  .profile-actions {
+    display: flex; flex-wrap: wrap; justify-content: center;
+    gap: 10px; margin-top: 27px;
+  }
+  .button { border-radius: 7px; font-size: 13px; font-weight: 550; gap: 10px; }
+  .button-outline:hover { background: var(--site-surface); }
+  .clean-section { padding: 52px 0; border-top: 1px solid var(--site-line); }
+  .clean-home .section-heading { align-items: center; margin-bottom: 22px; }
+  .clean-home .section-heading h2 {
+    margin: 0; max-width: none; font-size: 27px; letter-spacing: -.7px; font-weight: 650;
+  }
+  .clean-home .section-heading > .text-link { margin: 0; }
+  .text-link, .text-button { font-size: 13px; }
+  .focus-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+  }
+  .focus-card, .clean-project-card {
+    display: flex; flex-direction: column; background: var(--site-raised);
+    border: 1px solid var(--site-line); border-radius: 9px; padding: 22px;
+  }
+  .focus-card h3 {
+    font-size: 17px; line-height: 1.4; font-weight: 650; margin-bottom: 8px;
+  }
+  .focus-card p, .clean-project-card .project-info p {
+    color: var(--site-muted); font-size: 14px; line-height: 1.65;
+  }
+  .focus-card .text-link { margin-top: auto; padding-top: 16px; align-self: flex-start; }
+  .explore-card h3, .clean-project-card h3 {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  }
+  .projects-grid { gap: 14px; }
+  .projects-grid > .reveal { height: 100%; }
+  .clean-project-card { height: 100%; min-width: 0; transition: background .2s, border-color .2s; }
+  .clean-project-card:hover, .explore-card:hover { border-color: var(--site-muted); }
+  .clean-project-card .project-info { padding: 0; flex: 1; display: flex; flex-direction: column; }
+  .clean-project-card .project-meta { font: 12px/1.5 var(--sans); letter-spacing: 0; }
+  .clean-project-card .project-info h3 {
+    font-size: 20px; font-weight: 650; line-height: 1.35; letter-spacing: -.4px; margin: 10px 0;
+  }
+  .clean-project-card .project-info p { max-width: none; margin-bottom: 16px; }
+  .clean-project-card .tags { margin-top: auto; }
+  .tags span { font: 11px/1.5 var(--sans); border-radius: 5px; }
+  .page-heading h1, .about-intro h1, .case-intro h1, .article-heading h1 {
+    font-weight: 650; letter-spacing: -.035em;
+  }
+  .page-heading h1 em, .about-intro h1 em, .research-heading h2 em { font: inherit; }
+  .footer-links { padding: 15px 0 24px; border-top: 0; }
+  .footer-name { font-weight: 650; font-size: 15px; }
+  .footer-links nav, .footer-socials { font-size: 12px; }
+  .footer-bottom { font-size: 12px; padding-bottom: 25px; }
+  .assistant-launcher { font-size: 12px; }
+  .assistant-launcher .launcher-dot { display: none; }
+  .assistant-welcome h3 { font-weight: 650; font-size: 26px; }
+}
+@media screen and (max-width: 800px) {
+  .primary-nav { top: 72px; }
+  .focus-grid { grid-template-columns: 1fr; gap: 12px; }
+  .clean-home .section-heading h2 { font-size: 24px; }
+  .profile-hero { padding: 55px 0 50px; }
+  .clean-section { padding: 40px 0; }
+}
+@media screen and (max-width: 600px) {
+  .header-inner { height: 64px; }
+  .primary-nav { top: 64px; }
+  .wordmark { font-size: 16px; }
+  .profile-photo { width: 124px; height: 124px; }
+  .profile-hero { padding: 42px 0 39px; }
+  .profile-role { font-size: 17px; }
+  .profile-description { font-size: 15px; }
+  .profile-actions { gap: 8px; }
+  .profile-actions .button { padding: 10px 13px; min-height: 44px; }
+  .clean-home .section-heading { flex-wrap: wrap; gap: 7px 12px; }
+  .clean-home .section-heading > .text-link { font-size: 12px; }
+  .focus-card, .clean-project-card { padding: 18px; }
+  .footer-bottom { padding-bottom: 72px; }
+}

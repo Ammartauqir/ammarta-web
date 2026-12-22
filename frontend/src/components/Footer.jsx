@@ -7,35 +7,17 @@ export default function Footer() {
   return (
     <footer className="site-footer">
       <div className="container">
-        <div className="footer-invitation">
-          <div>
-            <span className="eyebrow">
-              GOOD WORK STARTS WITH A CONVERSATION.
-            </span>
-            <h2>
-              Have a question?
-              <br />
-              <em>Let’s think it through.</em>
-            </h2>
-          </div>
-          <Link
-            to="/contact"
-            className="footer-contact"
-            aria-label="Get in touch"
-          >
-            <Icon name="diagonal" size={35} />
-          </Link>
-        </div>
         <div className="footer-links">
           <Link to="/" className="footer-name">
-            Ammar Tauqir<span>SOFTWARE · ROBOTICS · AI</span>
+            Ammar Tauqir
           </Link>
           <nav aria-label="Footer navigation">
             <Link to="/research">Research</Link>
-            <Link to="/projects">Work</Link>
+            <Link to="/projects">Projects</Link>
             <Link to="/about">Experience & CV</Link>
             <Link to="/blog">Notes</Link>
-            <Link to="/sandbox">Observatory</Link>
+            <Link to="/sandbox">Experiments</Link>
+            <Link to="/contact">Contact</Link>
           </nav>
           <div className="footer-socials">
             <a href={profile.github} target="_blank" rel="noopener noreferrer">
@@ -55,7 +37,6 @@ export default function Footer() {
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} Muhammad Ammar Tauqir</span>
-          <span>MADE WITH CURIOSITY, IN GERMANY.</span>
           <a href="#top">Back to top ↑</a>
         </div>
       </div>
