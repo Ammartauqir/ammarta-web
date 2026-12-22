@@ -1,9 +1,10 @@
 import React from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AssistantProvider, useAssistant } from "../context/AssistantContext";
 import { InlineResumeAssistant } from "./ResumeChat";
 import PortfolioAssistant from "./PortfolioAssistant";
+import { answerPortfolioQuestion } from "../services/portfolioGuide";
 
 const dialogPrototype = window.HTMLDialogElement.prototype;
 const originalShowModal = dialogPrototype.showModal;
@@ -22,10 +23,16 @@ function OpenProjectGuide() {
   return <button onClick={() => openAssistant("developer-tools")}>Project guide</button>;
 }
 
-function renderChat(path = "/") {
+const immediateTransport = async (question, projectId, { onDelta }) => {
+  const answer = answerPortfolioQuestion(question, projectId);
+  onDelta(answer.text);
+  return { sources: answer.sources };
+};
+
+function renderChat(path = "/", props = {}) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AssistantProvider>
+      <AssistantProvider transport={immediateTransport} {...props}>
         {path === "/" ? <InlineResumeAssistant /> : <OpenProjectGuide />}
         <PortfolioAssistant />
       </AssistantProvider>
@@ -33,19 +40,21 @@ function renderChat(path = "/") {
   );
 }
 
-test("answers inline without opening a dialog, and hides the duplicate launcher", () => {
+test("answers inline without opening a dialog, and hides the duplicate launcher", async () => {
   renderChat();
   const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
   expect(screen.queryByRole("button", { name: "Open portfolio guide" })).not.toBeInTheDocument();
   fireEvent.click(inline.getByRole("button", { name: "What is his professional experience?" }));
-  expect(inline.getByText(/Software Test Engineer/)).toBeInTheDocument();
+  expect(await within(inline.getByRole("log")).findByText(/Software Test Engineer/)).toBeInTheDocument();
+  await waitFor(() => expect(inline.getByRole("button", { name: "Send question" })).toBeInTheDocument());
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
-test("expanding and minimizing preserve history, unsent drafts and restore focus", () => {
+test("expanding and minimizing preserve history, unsent drafts and restore focus", async () => {
   renderChat();
   const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
   fireEvent.click(inline.getByRole("button", { name: "What are his technical skills?" }));
+  await waitFor(() => expect(inline.getByRole("button", { name: "Send question" })).toBeInTheDocument());
   const question = "What did he study?";
   fireEvent.change(inline.getByRole("textbox"), { target: { value: question } });
   const expand = inline.getByRole("button", { name: "Expand resume assistant" });
@@ -56,6 +65,7 @@ test("expanding and minimizing preserve history, unsent drafts and restore focus
   expect(expanded.getByRole("textbox")).toHaveValue(question);
   fireEvent.click(expanded.getByRole("button", { name: "Send question" }));
   expect(expanded.getByText(question)).toBeInTheDocument();
+  await waitFor(() => expect(expanded.getByRole("button", { name: "Send question" })).toBeInTheDocument());
   fireEvent.click(expanded.getByRole("button", { name: "Minimize resume assistant" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(inline.getByText(question)).toBeInTheDocument();
@@ -65,12 +75,124 @@ test("expanding and minimizing preserve history, unsent drafts and restore focus
   expect(inline.queryByText(question)).not.toBeInTheDocument();
 });
 
-test("project entry keeps contextual suggestions and answers in the shared guide", () => {
+test("project entry keeps contextual suggestions and answers in the shared guide", async () => {
   renderChat("/projects/developer-tools");
   expect(screen.getByRole("button", { name: "Open portfolio guide" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Project guide" }));
   const expanded = within(screen.getByRole("dialog"));
   expect(expanded.getByText("About: Developer tools")).toBeInTheDocument();
   fireEvent.click(expanded.getByRole("button", { name: "What was his contribution?" }));
-  expect(expanded.getByText(/state-machine code from JSON specifications/)).toBeInTheDocument();
+  expect(await within(expanded.getByRole("log")).findByText(/state-machine code from JSON specifications/)).toBeInTheDocument();
+  await waitFor(() => expect(expanded.getByRole("button", { name: "Send question" })).toBeInTheDocument());
+});
+
+function controlledTransport() {
+  const attempts = [];
+  const transport = jest.fn((question, projectId, { signal, onDelta }) =>
+    new Promise((resolve, reject) => {
+      attempts.push({ question, projectId, signal, onDelta, resolve, reject });
+    })
+  );
+  return { transport, attempts };
+}
+
+test("loading and streaming survive expansion, prohibit duplicate sends, and publish sources only at completion", async () => {
+  const { transport, attempts } = controlledTransport();
+  renderChat("/", { transport });
+  const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
+  fireEvent.click(inline.getByRole("button", { name: "What is his professional experience?" }));
+  expect(inline.getByText("Preparing answer…")).toBeInTheDocument();
+  expect(inline.getByRole("button", { name: "Stop response" })).toBeEnabled();
+  fireEvent.change(inline.getByRole("textbox"), { target: { value: "Next draft" } });
+  fireEvent.keyDown(inline.getByRole("textbox"), { key: "Enter" });
+  expect(transport).toHaveBeenCalledTimes(1);
+  act(() => attempts[0].onDelta("First "));
+  expect(within(inline.getByRole("log")).getByText("First")).toBeInTheDocument();
+  expect(inline.queryByRole("link", { name: "Experience timeline" })).not.toBeInTheDocument();
+
+  fireEvent.click(inline.getByRole("button", { name: "Expand resume assistant" }));
+  const expanded = within(screen.getByRole("dialog"));
+  expect(within(expanded.getByRole("log")).getByText("First")).toBeInTheDocument();
+  expect(expanded.getByRole("textbox")).toHaveValue("Next draft");
+  act(() => attempts[0].onDelta("second."));
+  expect(within(expanded.getByRole("log")).getByText("First second.")).toBeInTheDocument();
+  await act(async () => attempts[0].resolve({ sources: [{ label: "Experience timeline", to: "/about#experience" }] }));
+  expect(expanded.getByRole("link", { name: "Experience timeline" })).toBeInTheDocument();
+  expect(expanded.getByRole("button", { name: "Send question" })).toBeEnabled();
+
+  fireEvent.click(expanded.getByRole("button", { name: "Minimize resume assistant" }));
+  expect(within(inline.getByRole("log")).getByText("First second.")).toBeInTheDocument();
+  expect(inline.getByRole("textbox")).toHaveValue("Next draft");
+});
+
+test("stopping preserves partial text; retry replaces the stopped answer and ignores stale callbacks", async () => {
+  const { transport, attempts } = controlledTransport();
+  renderChat("/", { transport });
+  const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
+  fireEvent.click(inline.getByRole("button", { name: "What are his technical skills?" }));
+  act(() => attempts[0].onDelta("Partial answer"));
+  fireEvent.change(inline.getByRole("textbox"), { target: { value: "Unsent draft" } });
+  fireEvent.click(inline.getByRole("button", { name: "Stop response" }));
+  expect(attempts[0].signal.aborted).toBe(true);
+  expect(transport).toHaveBeenCalledTimes(1);
+  expect(inline.getByRole("textbox")).toHaveValue("Unsent draft");
+  expect(within(inline.getByRole("log")).getByText("Partial answer")).toBeInTheDocument();
+  expect(within(inline.getByRole("log")).getByText("Response stopped.")).toBeInTheDocument();
+  fireEvent.click(inline.getByRole("button", { name: "Retry response" }));
+  expect(attempts[1].question).toBe(attempts[0].question);
+  expect(inline.getByText("Preparing answer…")).toBeInTheDocument();
+  await act(async () => {
+    attempts[0].onDelta(" stale");
+    attempts[0].resolve({ sources: [] });
+    attempts[1].onDelta("Fresh response");
+    attempts[1].resolve({ sources: [] });
+  });
+  expect(within(inline.getByRole("log")).getByText("Fresh response")).toBeInTheDocument();
+  expect(inline.queryByText(/stale|Partial answer/)).not.toBeInTheDocument();
+  expect(inline.getByRole("log").querySelectorAll(".resume-chat-exchange")).toHaveLength(1);
+});
+
+test("a transport error shows safe recovery; retry preserves the original project context and draft", async () => {
+  const { transport, attempts } = controlledTransport();
+  renderChat("/projects/developer-tools", { transport });
+  fireEvent.click(screen.getByRole("button", { name: "Project guide" }));
+  const expanded = within(screen.getByRole("dialog"));
+  fireEvent.click(expanded.getByRole("button", { name: "What was his contribution?" }));
+  act(() => attempts[0].onDelta("Incomplete"));
+  await act(async () => attempts[0].reject(new Error("internal transport details")));
+  expect(expanded.queryByText(/internal transport details/)).not.toBeInTheDocument();
+  expect(within(expanded.getByRole("log")).getByText("I couldn’t complete the response. Please try again.")).toBeInTheDocument();
+  fireEvent.change(expanded.getByRole("textbox"), { target: { value: "Keep my draft" } });
+  fireEvent.click(expanded.getByRole("button", { name: "Retry response" }));
+  expect(attempts[1].projectId).toBe("developer-tools");
+  expect(expanded.getByRole("textbox")).toHaveValue("Keep my draft");
+  await act(async () => {
+    attempts[1].onDelta("Recovered");
+    attempts[1].resolve({ sources: [] });
+  });
+  expect(within(expanded.getByRole("log")).getByText("Recovered")).toBeInTheDocument();
+});
+
+test("a silent transport times out, aborts, and offers retry; clear chat cancels a retry and ignores late replies", async () => {
+  jest.useFakeTimers();
+  try {
+    const { transport, attempts } = controlledTransport();
+    renderChat("/", { transport, responseTimeoutMs: 1000 });
+    const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
+    fireEvent.click(inline.getByRole("button", { name: "What are his technical skills?" }));
+    act(() => jest.advanceTimersByTime(1000));
+    expect(attempts[0].signal.aborted).toBe(true);
+    expect(within(inline.getByRole("log")).getByText("The response took too long. Please try again.")).toBeInTheDocument();
+    fireEvent.click(inline.getByRole("button", { name: "Retry response" }));
+    fireEvent.click(inline.getByRole("button", { name: "Clear chat" }));
+    expect(attempts[1].signal.aborted).toBe(true);
+    await act(async () => {
+      attempts[1].onDelta("Late response");
+      attempts[1].resolve({ sources: [] });
+    });
+    expect(inline.queryByText("Late response")).not.toBeInTheDocument();
+    expect(inline.getByRole("button", { name: "What are his technical skills?" })).toBeEnabled();
+  } finally {
+    jest.useRealTimers();
+  }
 });

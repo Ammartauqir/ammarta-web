@@ -20,6 +20,7 @@ const projectSuggestions = [
 export default function ResumeChat({ expanded = false, titleId, closeButtonRef, inputRef }) {
   const {
     open, projectId, question, setQuestion, messages, ask, clearChat, openAssistant, closeAssistant,
+    isResponding, lastActivityId, stop, retry,
   } = useAssistant();
   const id = useId();
   const conversation = useRef(null);
@@ -28,26 +29,48 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
   const project = expanded ? projects.find((p) => p.id === projectId) : null;
   const contextId = project?.id || null;
   const active = expanded ? open : !open;
+  const latestActivity = messages.find((message) => message.id === lastActivityId);
+  const following = useRef(true);
+  const previousView = useRef({ active: false, id: null, contextId: null });
 
-  // Scroll within the chat, not the surrounding page. Preserve draft/history
-  // on mode switches, and reveal the most recent response in the active view.
+  function activityElement(log) {
+    return log.querySelector(`[data-message-id="${lastActivityId}"]`);
+  }
+
+  function trackScroll() {
+    const log = conversation.current;
+    if (!log || !active) return;
+    const target = activityElement(log);
+    if (!target) return;
+    const bottom = target.getBoundingClientRect().bottom - log.getBoundingClientRect().bottom;
+    following.current = Math.abs(bottom) < 70 || (bottom <= 0 && log.scrollHeight <= log.clientHeight);
+  }
+
+  // Follow an ongoing response while the visitor is near its end. Never
+  // yank the scroll position back down if they scroll up to read older text.
   useEffect(() => {
+    const changed = !previousView.current.active || previousView.current.id !== lastActivityId ||
+      previousView.current.contextId !== contextId;
+    previousView.current = { active, id: lastActivityId, contextId };
     if (!active) return;
+    if (changed) following.current = true;
     const frame = requestAnimationFrame(() => {
       const log = conversation.current;
       if (!log) return;
-      const latest = log.querySelector(".resume-chat-exchange:last-child");
-      // Short replies fit at the bottom. For long replies, show the question
-      // and beginning of the answer instead of skipping to the last line.
-      if (latest) {
-        const top = latest.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - 8;
-        log.scrollTop = Math.max(0, Math.min(top, log.scrollHeight - log.clientHeight));
-      } else {
+      const target = log.querySelector(`[data-message-id="${lastActivityId}"]`);
+      if (!target) {
         log.scrollTop = 0;
+      } else if (changed && !isResponding) {
+        // Previously completed answers start at their beginning when reopening.
+        const top = target.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - 8;
+        log.scrollTop = Math.max(0, Math.min(top, log.scrollHeight - log.clientHeight));
+      } else if (following.current || changed) {
+        const bottom = target.getBoundingClientRect().bottom - log.getBoundingClientRect().bottom + log.scrollTop + 12;
+        log.scrollTop = Math.max(0, Math.min(bottom, log.scrollHeight - log.clientHeight));
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [messages, active, contextId]);
+  }, [messages, active, contextId, lastActivityId, isResponding]);
 
   useLayoutEffect(() => {
     if (!active) return;
@@ -65,11 +88,12 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
 
   const submit = (event) => {
     event.preventDefault();
-    if (!question.trim()) return;
+    if (!question.trim() || isResponding) return;
     ask(question, contextId);
   };
 
   function suggest(prompt) {
+    if (isResponding) return;
     ask(prompt, contextId);
     conversation.current?.focus({ preventScroll: true });
   }
@@ -80,7 +104,9 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
         <div className="resume-chat-icon"><Icon name="chat" size={23} /></div>
         <div className="resume-chat-heading">
           <h2 id={titleId}>Resume assistant</h2>
-          <p>Ask about my work, skills and experience</p>
+          <p>{isResponding
+            ? latestActivity?.status === "loading" ? "Preparing response…" : "Writing response…"
+            : "Ask about my work, skills and experience"}</p>
         </div>
         {expanded ? (
           <button type="button" className="resume-chat-action" ref={closeButtonRef}
@@ -100,7 +126,8 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
         ref={conversation}
         tabIndex={0}
         role="log"
-        aria-live={active ? "polite" : "off"}
+        aria-live="off"
+        onScroll={trackScroll}
         aria-label="Portfolio guide conversation"
       >
         {!messages.length && (
@@ -108,7 +135,7 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
             <h3>What would you like to know?</h3>
             <div className="resume-chat-suggestions">
               {(project ? projectSuggestions : generalSuggestions).map(([label, prompt]) => (
-                <button key={prompt} type="button" aria-label={prompt} onClick={() => suggest(prompt)}>
+                <button key={prompt} type="button" disabled={isResponding} aria-label={prompt} onClick={() => suggest(prompt)}>
                   {label}<Icon name="diagonal" size={13} />
                 </button>
               ))}
@@ -118,27 +145,54 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
         {messages.length > 0 && project && (
           <div className="resume-chat-suggestions resume-chat-context-suggestions">
             {projectSuggestions.map(([label, prompt]) => (
-              <button key={prompt} type="button" aria-label={prompt} onClick={() => suggest(prompt)}>
+              <button key={prompt} type="button" disabled={isResponding} aria-label={prompt} onClick={() => suggest(prompt)}>
                 {label}<Icon name="diagonal" size={13} />
               </button>
             ))}
           </div>
         )}
-        {messages.map((message, index) => (
-          <div className="resume-chat-exchange" key={index}>
+        {messages.map((message) => (
+          <div className="resume-chat-exchange" key={message.id} data-message-id={message.id}>
             <div className="visitor-message">{message.question}</div>
-            <div className="guide-message">
-              <p>{message.text}</p>
-              <div className="answer-sources">
-                {message.sources.map((s) => (
-                  <Link key={s.to} to={s.to} onClick={expanded ? closeAssistant : undefined}>
-                    {s.label}<Icon name="diagonal" size={13} />
-                  </Link>
-                ))}
-              </div>
+            <div className="guide-message" data-response-status={message.status}>
+              {message.status === "loading" && (
+                <div className="resume-response-loading">
+                  <span className="resume-loading-dots" aria-hidden="true"><i /><i /><i /></span>
+                  <span>Preparing answer…</span>
+                </div>
+              )}
+              {message.text && (
+                <p className={message.status === "streaming" ? "resume-response-streaming" : undefined}>
+                  {message.text}{message.status === "streaming" && <span className="resume-stream-cursor" aria-hidden="true" />}
+                </p>
+              )}
+              {message.status === "complete" && message.sources.length > 0 && (
+                <div className="answer-sources">
+                  {message.sources.map((s) => (
+                    <Link key={s.to} to={s.to} onClick={expanded ? closeAssistant : undefined}>
+                      {s.label}<Icon name="diagonal" size={13} />
+                    </Link>
+                  ))}
+                </div>
+              )}
+              {["error", "stopped"].includes(message.status) && (
+                <div className="resume-response-recovery">
+                  <span>{message.status === "stopped" ? "Response stopped." : message.error}</span>
+                  <button type="button" disabled={isResponding} onClick={() => retry(message)}
+                    aria-label="Retry response"><Icon name="retry" size={16} /> Retry</button>
+                </div>
+              )}
             </div>
           </div>
         ))}
+      </div>
+      {/* Announce lifecycle changes once; don't announce every streamed chunk. */}
+      <div className="sr-only" role="status" aria-live={active ? "polite" : "off"} aria-atomic="true">
+        {latestActivity?.status === "loading" || latestActivity?.status === "streaming"
+          ? "Preparing response."
+          : latestActivity?.status === "complete" ? `Response complete. ${latestActivity.text}`
+          : latestActivity?.status === "error" ? latestActivity.error
+          : latestActivity?.status === "stopped" ? "Response stopped." : ""}
       </div>
       <footer className="resume-chat-composer">
         <form onSubmit={submit}>
@@ -159,10 +213,22 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
             autoComplete="off"
             enterKeyHint="send"
           />
-          <button type="submit" className="resume-chat-send" disabled={!question.trim()}
-            aria-label="Send question" title="Send question">
-            <Icon name="up" size={20} />
-          </button>
+          {isResponding ? (
+            <button type="button" className="resume-chat-send resume-chat-stop" onClick={(event) => {
+              // React can switch this button to submit during the click event.
+              // Prevent its default action so an unsent draft is never submitted.
+              event.preventDefault();
+              stop();
+            }}
+              aria-label="Stop response" title="Stop response">
+              <Icon name="stop" size={19} />
+            </button>
+          ) : (
+            <button type="submit" className="resume-chat-send" disabled={!question.trim()}
+              aria-label="Send question" title="Send question">
+              <Icon name="up" size={20} />
+            </button>
+          )}
         </form>
         <div className="resume-chat-footer">
           <span>Source-based guide · questions stay in your browser</span>
