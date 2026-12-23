@@ -79,12 +79,18 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
     return log.querySelector(`[data-message-id="${lastActivityId}"]`);
   }
 
+  // The dialog scales while opening. Use the log's unscaled layout coordinates
+  // for both scroll targets and the distance from the latest exchange.
+  function bottomScrollPosition(log, target) {
+    return target.offsetTop + target.offsetHeight - log.clientHeight;
+  }
+
   function trackScroll() {
     const log = conversation.current;
     if (!log || !active) return;
     const target = activityElement(log);
     if (!target) return;
-    const bottom = target.getBoundingClientRect().bottom - log.getBoundingClientRect().bottom;
+    const bottom = bottomScrollPosition(log, target) - log.scrollTop;
     following.current = Math.abs(bottom) < 70 || (bottom <= 0 && log.scrollHeight <= log.clientHeight);
   }
 
@@ -104,10 +110,10 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
         log.scrollTop = 0;
       } else if (changed && !isResponding) {
         // Previously completed answers start at their beginning when reopening.
-        const top = target.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - 8;
+        const top = target.offsetTop - 8;
         log.scrollTop = Math.max(0, Math.min(top, log.scrollHeight - log.clientHeight));
       } else if (following.current || changed) {
-        const bottom = target.getBoundingClientRect().bottom - log.getBoundingClientRect().bottom + log.scrollTop + 12;
+        const bottom = bottomScrollPosition(log, target) + 12;
         log.scrollTop = Math.max(0, Math.min(bottom, log.scrollHeight - log.clientHeight));
       }
     });

@@ -75,6 +75,28 @@ test("expanding and minimizing preserve history, unsent drafts and restore focus
   expect(inline.queryByText(question)).not.toBeInTheDocument();
 });
 
+test("expansion starts from the inline card and restores the latest exchange in unscaled coordinates", async () => {
+  renderChat();
+  const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
+  fireEvent.click(inline.getByRole("button", { name: "What are his technical skills?" }));
+  await waitFor(() => expect(inline.getByRole("button", { name: "Send question" })).toBeInTheDocument());
+  const expand = inline.getByRole("button", { name: "Expand resume assistant" });
+  expand.closest(".resume-chat-inline").getBoundingClientRect = () => ({
+    left: 0, top: window.innerHeight / 2, width: window.innerWidth, height: window.innerHeight / 2,
+  });
+  expand.focus();
+  fireEvent.click(expand);
+  const dialog = screen.getByRole("dialog");
+  expect(dialog.style.getPropertyValue("--chat-origin")).toBe("50% 75%");
+  const log = within(dialog).getByRole("log");
+  const exchange = log.querySelector("[data-message-id]");
+  // During the entrance animation visual distances are smaller than layout distances.
+  Object.defineProperties(log, { scrollHeight: { value: 1800 }, clientHeight: { value: 500 } });
+  Object.defineProperty(exchange, "offsetTop", { value: 1000 });
+  exchange.getBoundingClientRect = () => ({ top: 940 });
+  await waitFor(() => expect(log.scrollTop).toBe(992));
+});
+
 test("project entry keeps contextual suggestions and answers in the shared guide", async () => {
   renderChat("/projects/developer-tools");
   expect(screen.getByRole("button", { name: "Open portfolio guide" })).toBeInTheDocument();

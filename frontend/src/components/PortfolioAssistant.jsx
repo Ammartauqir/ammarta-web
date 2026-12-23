@@ -4,6 +4,14 @@ import { useAssistant } from "../context/AssistantContext";
 import ResumeChat from "./ResumeChat";
 import Icon from "./Icon";
 
+function chatOrigin(opener) {
+  if (!opener || opener === document.body) return "50% 85%";
+  const source = opener.closest(".resume-chat-inline") || opener;
+  const { left, top, width, height } = source.getBoundingClientRect();
+  const percent = (point, size) => Math.max(0, Math.min(100, 100 * point / size));
+  return `${percent(left + width / 2, window.innerWidth)}% ${percent(top + height / 2, window.innerHeight)}%`;
+}
+
 export default function PortfolioAssistant() {
   const { open, openAssistant, closeAssistant } = useAssistant();
   const { pathname } = useLocation();
@@ -36,6 +44,9 @@ export default function PortfolioAssistant() {
     const modal = dialog.current;
     if (open && !modal.open) {
       previousFocus.current = document.activeElement;
+      // Start near the card's centre, or the launcher on a project page.
+      // Native dialog focus and dismissal don't need to wait for the animation.
+      modal.style.setProperty("--chat-origin", chatOrigin(previousFocus.current));
       modal.showModal();
       // On phones, don't open the on-screen keyboard until the user taps the input.
       if (window.matchMedia("(max-width: 640px)").matches) closeButton.current?.focus();

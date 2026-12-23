@@ -47,6 +47,7 @@
   .resume-chat-action:hover, .resume-chat-suggestions button:hover { background: var(--site-surface); border-color: var(--site-muted); }
   .resume-chat-context { flex-shrink: 0; padding: 8px 20px; font-size: 12px; color: var(--site-muted); border-bottom: 1px solid var(--site-line); }
   .resume-chat-log {
+    position: relative; /* Offset parent for exchanges in the animated dialog. */
     flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
     overscroll-behavior: contain; scrollbar-gutter: stable; scroll-behavior: auto; padding: 14px 22px;
   }
@@ -118,6 +119,33 @@
   .resume-chat-expanded .guide-message p { font-size: 15px; }
   .resume-chat-expanded .visitor-message { font-size: 15px; }
   .resume-chat-launcher { font-size: 12px; }
+}
+
+/* Keep the dialog in the top layer just long enough for the native exit.
+   Browsers without discrete transitions retain instant dialog behaviour. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (transition-behavior: allow-discrete) {
+    .resume-dialog, .resume-dialog::backdrop {
+      opacity: 0;
+      transition: opacity 170ms ease-in, transform 200ms ease-in,
+        display 200ms allow-discrete, overlay 200ms allow-discrete;
+    }
+    .resume-dialog {
+      transform-origin: var(--chat-origin, 50% 85%);
+      transform: translateY(8px) scale(.94);
+    }
+    .resume-dialog:not([open]), .resume-dialog:not([open])::backdrop { pointer-events: none; }
+    .resume-dialog[open], .resume-dialog[open]::backdrop {
+      opacity: 1;
+      transition: opacity 190ms ease-out, transform 310ms cubic-bezier(.2,.8,.2,1),
+        display 310ms allow-discrete, overlay 310ms allow-discrete;
+    }
+    .resume-dialog[open] { transform: none; }
+    @starting-style {
+      .resume-dialog[open], .resume-dialog[open]::backdrop { opacity: 0; }
+      .resume-dialog[open] { transform: translateY(8px) scale(.94); }
+    }
+  }
 }
 @media screen and (max-width: 640px) {
   .clean-home .profile-hero { padding: 27px 0 22px; }
