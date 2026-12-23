@@ -14,30 +14,7 @@
     text-align: center;
   }
   .profile-intro { max-width: 760px; display: flex; flex-direction: column; align-items: center; }
-  .profile-portrait { position: relative; }
-  .profile-orbits {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: min(500px, 94vw);
-    height: auto;
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-    color: var(--site-muted);
-    fill: currentColor;
-  }
-  .profile-orbits ellipse {
-    fill: none;
-    stroke: currentColor;
-    stroke-opacity: .22;
-    vector-effect: non-scaling-stroke;
-  }
-  .profile-orbits circle { opacity: .7; }
-  .profile-orbits g { transform-origin: center; }
-  .orbit-far { transform: rotate(-8deg); }
-  .orbit-near { transform: rotate(9deg); }
   .profile-photo {
-    position: relative;
     width: 144px; height: 144px; border-radius: 50%; object-fit: cover;
     border: 1px solid var(--site-line);
     background: var(--site-surface);
@@ -108,22 +85,6 @@
   .assistant-launcher { font-size: 12px; }
   .assistant-launcher .launcher-dot { display: none; }
   .assistant-welcome h3 { font-weight: 650; font-size: 26px; }
-}
-@media screen and (prefers-reduced-motion: no-preference) {
-  .profile-orbits g {
-    transition: transform 850ms cubic-bezier(.2,.7,.25,1);
-    animation: orbit-settle 3.6s cubic-bezier(.2,.7,.25,1);
-  }
-  .profile-hero:focus-within { --orbit-tilt: 3deg; }
-  .orbit-far { transform: rotate(calc(-8deg + var(--orbit-tilt, 0deg))); }
-  .orbit-near { transform: rotate(calc(9deg - var(--orbit-tilt, 0deg))); }
-}
-@keyframes orbit-settle {
-  from { transform: rotate(0deg); opacity: 0; }
-  30% { opacity: 1; }
-}
-@media print {
-  .profile-orbits { display: none; }
 }
 @media screen and (max-width: 800px) {
   .primary-nav { top: 72px; }
