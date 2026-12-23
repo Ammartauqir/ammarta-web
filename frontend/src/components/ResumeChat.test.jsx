@@ -23,8 +23,8 @@ function OpenProjectGuide() {
   return <button onClick={() => openAssistant("developer-tools")}>Project guide</button>;
 }
 
-const immediateTransport = async (question, projectId, { onDelta }) => {
-  const answer = answerPortfolioQuestion(question, projectId);
+const immediateTransport = async (question, projectId, { onDelta, localHistory }) => {
+  const answer = answerPortfolioQuestion(question, projectId, localHistory);
   onDelta(answer.text);
   return { sources: answer.sources };
 };
@@ -237,4 +237,20 @@ test("AI is opt-in, streams inline, and sends only bounded completed AI history 
     ]);
     await waitFor(() => expect(expanded.getByRole("button", { name: "Send question" })).toBeInTheDocument());
   } finally { global.fetch = previous; }
+});
+
+
+test("reported robotics question works inline without AI and context survives expansion", async () => {
+  renderChat();
+  const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
+  fireEvent.change(inline.getByRole("textbox"), { target: { value: "do you know robotics" } });
+  fireEvent.click(inline.getByRole("button", { name: "Send question" }));
+  expect(await inline.findByText(/M.Sc. in Automation & Robotics/)).toBeInTheDocument();
+  expect(await inline.findByRole("link", { name: "Additional engineering projects" })).toHaveAttribute("href", "/about#additional-projects");
+  fireEvent.click(inline.getByRole("button", { name: "Expand resume assistant" }));
+  const expanded = within(screen.getByRole("dialog"));
+  fireEvent.change(expanded.getByRole("textbox"), { target: { value: "Which projects?" } });
+  fireEvent.click(expanded.getByRole("button", { name: "Send question" }));
+  await waitFor(() => expect(expanded.getAllByText(/mobile robot path planning/)).toHaveLength(2));
+  expect(await expanded.findByRole("button", { name: "Send question" })).toBeInTheDocument();
 });

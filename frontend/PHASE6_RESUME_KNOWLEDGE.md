@@ -29,3 +29,20 @@ independent work rather than new evidence of commercial deployment.
 Phase 6 preserves the UI, dark/light themes, server-side credentials, quotas,
 fallback, and opt-in AI behavior. The bot uses bounded lexical retrieval from
 the public snapshot (no embedding API or new external service).
+
+## Phase 6 quality follow-up
+
+The production smoke test exposed missing AI citation markers and a local-guide
+fallback on `do you know robotics`. The local guide now recognizes common
+English/German recruiter topics, uses explicit bounded public-domain summaries,
+recognizes multi-project questions and precise unknowns, and handles narrow
+follow-up questions with the most recent local-only visitor topic. Earlier local
+questions are not transmitted to OpenAI. This is still a deterministic guide,
+not a general-purpose semantic chatbot; complex questions should use opt-in AI.
+
+The companion bot uses strict structured output, separately validating source IDs
+before finishing an answer. Missing/invalid citations produce an incomplete
+response with retry/local-guide recovery, not an apparently sourced answer. Old
+bot compatibility is maintained until sync. The owner selected GPT-6 Luna for the
+next bot release (no new secrets); validate production before Phase 7. See the
+bot repository's model comparison script and release checklist.

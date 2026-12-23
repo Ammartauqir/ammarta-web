@@ -19,13 +19,13 @@ function delay(ms, signal) {
 
 /**
  * Local-only streaming adapter for the existing deterministic portfolio guide.
- * The answer is computed by the unchanged guide, then progressively revealed.
- * A future remote adapter can implement this same delta/abort/source contract.
+ * The answer is computed by the browser-local guide, then progressively revealed.
+ * The remote adapter uses this same delta/abort/source contract.
  * No prompts or portfolio data are sent over a network.
  */
-export async function streamPortfolioAnswer(question, projectId, { signal, onDelta }) {
+export async function streamPortfolioAnswer(question, projectId, { signal, onDelta, localHistory = [] }) {
   await delay(240, signal);
-  const answer = answerPortfolioQuestion(question, projectId);
+  const answer = answerPortfolioQuestion(question, projectId, localHistory);
   if (typeof answer?.text !== "string" || !answer.text.trim() || !Array.isArray(answer.sources)) {
     throw new Error("Missing portfolio guide answer");
   }

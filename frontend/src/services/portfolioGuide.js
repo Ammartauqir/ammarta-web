@@ -27,16 +27,70 @@ const words = (text) =>
           "how",
           "for",
           "are",
+          "know",
+          "experience",
+          "please",
+          "tell",
+          "more",
+          "your",
+          "has",
         ].includes(word),
     );
 const source = (label, to) => ({ label, to });
 
-// A deliberately non-generative, browser-local guide. Answers are extracted from
-// the same records used by the site; visitor questions are never transmitted.
-export function answerPortfolioQuestion(question, projectId = null) {
-  const q = question.toLowerCase();
-  const context = projects.find((p) => p.id === projectId);
-  const namedProject = projects.find(
+// Natural-language topic matching is deliberately bounded to public CV domains.
+// Specific case studies still take precedence over broad subject summaries.
+const projectSource = (id) => source(projects.find(p => p.id === id).name, `/projects/${id}`);
+const educationSource = source("Education", "/about#education");
+const skillsSource = source("Technical background", "/about#skills");
+const experienceSource = source("Experience timeline", "/about#experience");
+const extraSource = source("Additional engineering projects", "/about#additional-projects");
+const contactSource = source("Contact Ammar", "/contact");
+const publicationsSource = source("Research & publications", "/about#publications");
+
+const TOPICS = [
+  { match: /\brobot(?:ics?|icist)\b|robotik|robotertechnik|autonomous systems|autonome systeme|\bros\b|automation and robotics/,
+    en: "Yes. Ammar has an M.Sc. in Automation & Robotics from TU Dortmund. His documented work includes LiDAR semantic segmentation at Continental ADAS, multi-camera localization at TU Dortmund, and academic projects in visual SLAM and mobile robot path planning. His professional experience also includes embedded automotive software. ROS is listed in his technical background; the portfolio does not establish a specific duration or level of commercial ROS experience.",
+    de: "Ja. Ammar hat einen Masterabschluss in Automation und Robotik an der TU Dortmund. Zu seinen dokumentierten Arbeiten gehören LiDAR-Segmentierung bei Continental ADAS, kamerabasierte Lokalisierung an der TU Dortmund sowie akademische Projekte zu Visual SLAM und mobiler Roboterpfadplanung. Seine Berufserfahrung umfasst auch Embedded-Software. ROS ist im technischen Profil aufgeführt; eine genaue Dauer oder Tiefe der kommerziellen ROS-Erfahrung ist nicht belegt.",
+    sources: [educationSource, projectSource("lidar-segmentation"), projectSource("camera-localization"), extraSource, skillsSource] },
+  { match: /computer vision|machine vision|bildverarbeitung|wahrnehmung|perception|sensor fusion|sensorfusion|opencv|sehen|3d vision/,
+    en: "Ammar has documented computer-vision and perception experience: LiDAR semantic segmentation in his master's thesis at Continental ADAS, multi-camera triangulation at TU Dortmund, and professional camera-based vehicle speed estimation and lane departure warning at AVIACELL. His academic projects include visual SLAM and stereo-camera localization.",
+    de: "Ammar hat dokumentierte Erfahrung in Computer Vision und Wahrnehmung: LiDAR-Segmentierung in seiner Masterarbeit bei Continental ADAS, kamerabasierte Triangulation an der TU Dortmund sowie berufliche Geschwindigkeitsmessung und Spurverlassenswarnung bei AVIACELL. Dazu kommen akademische Projekte in Visual SLAM und Stereo-Kamera-Lokalisierung.",
+    sources: [projectSource("lidar-segmentation"), projectSource("camera-localization"), extraSource, experienceSource] },
+  { match: /embedded|firmware|eingebettet|automotive|fahrzeug|infotainment|\becus?\b|can bus|embedded.systeme/,
+    en: "Ammar has professional embedded automotive experience, including infotainment gateway development and testing, power and thermal management, C++ developer tooling, and system validation. His earlier role at AVIACELL included camera-based ADAS algorithms in C/C++ and embedded controller work.",
+    de: "Ammar hat Berufserfahrung in Automotive-Embedded-Software, darunter Entwicklung und Tests von Infotainment-Gateways, Energiemanagement, Thermomanagement, C++-Entwicklerwerkzeuge und Systemvalidierung. Bei AVIACELL arbeitete er auch an kamerabasierten ADAS-Algorithmen in C/C++ und Embedded-Controllern.",
+    sources: [projectSource("embedded-systems"), projectSource("developer-tools"), experienceSource] },
+  { match: /\bai\b|\bki\b|machine learning|deep learning|artificial intelligence|künstliche intelligenz|kuenstliche intelligenz|maschinelles lernen|pytorch|tensorflow|llm|generative/,
+    en: "Ammar's AI background includes machine-learning research on LiDAR point clouds at Continental ADAS. His independent projects include myStudyDreams and this AI resume assistant. These demonstrate applied AI and web development; the portfolio does not claim that his independent projects establish commercial ML production experience.",
+    de: "Ammars KI-Hintergrund umfasst Machine-Learning-Forschung zu LiDAR-Punktwolken bei Continental ADAS. Zu seinen eigenen Projekten zählen myStudyDreams und dieser KI-Lebenslaufassistent. Diese zeigen angewandte KI und Webentwicklung, belegen aber keine kommerzielle ML-Produktionserfahrung.",
+    sources: [projectSource("lidar-segmentation"), projectSource("study-assistant"), projectSource("portfolio-assistant"), skillsSource] },
+  { match: /ci\/?cd|jenkins|automation|automatisierung|testen|software test|regression|devops|release engineering|pipelines|quality assurance|\bqa\b/,
+    en: "Ammar's professional background includes co-developing system-test tooling, redesigning test automation for CI/CD, and creating Jenkins pipelines for recurring system, integration and regression tests. He also contributed to C++ code generation and build/release workflows. Internal results and numerical improvements are not published.",
+    de: "Ammar hat beruflich Systemtest-Werkzeuge mitentwickelt, Testautomatisierung für CI/CD überarbeitet und Jenkins-Pipelines für regelmäßige System-, Integrations- und Regressionstests erstellt. Er hat außerdem zur C++-Codegenerierung und zu Build- und Release-Workflows beigetragen. Interne Ergebnisse und Zahlen sind nicht veröffentlicht.",
+    sources: [projectSource("test-automation"), projectSource("developer-tools"), experienceSource] },
+  { match: /web development|webentwickl|full.stack|frontend|backend|react|next\.js|fastapi|typescript|supabase|web applications?/,
+    en: "Ammar has independent web development projects: myStudyDreams, built with Next.js, TypeScript and Supabase for its profile workflow, and this portfolio assistant, which uses a FastAPI streaming backend. These complement his professional embedded software experience; the CV does not establish a commercial full-stack role.",
+    de: "Ammars eigene Webprojekte umfassen myStudyDreams mit Next.js, TypeScript und Supabase für den Profil-Workflow sowie diesen Portfolioassistenten mit FastAPI-Streaming-Backend. Sie ergänzen seine berufliche Embedded-Erfahrung; eine kommerzielle Full-Stack-Rolle ist nicht belegt.",
+    sources: [projectSource("study-assistant"), projectSource("portfolio-assistant"), skillsSource] },
+  { match: /c\+\+|\bpython\b|software engineering|software development|softwareentwickl|entwicklerwerkzeuge|programming|programmier/,
+    en: `Ammar's CV lists ${professionalTools.join(", ")} as professional tools. His documented work includes contributing to a generator that produces C++ state-machine code from JSON specifications, and Python camera synchronization and triangulation in research. Specific years per language and generator implementation language are not documented.`,
+    de: `Ammars Lebenslauf nennt ${professionalTools.join(", ")} als berufliche Werkzeuge. Er hat an einem Generator mitgewirkt, der C++-Zustandsautomaten aus JSON-Spezifikationen erzeugt, und in der Forschung Python für Kamerasynchronisation und Triangulation eingesetzt. Genaue Jahre pro Sprache und die Implementierungssprache des Generators sind nicht belegt.`,
+    sources: [skillsSource, projectSource("developer-tools"), projectSource("camera-localization")] },
+];
+const isGerman = (q) => /\b(?:kennt|kann|hat|wie|welche|welcher|warum|wobei|arbeitet|erfahrung|geeignet|stelle|robotik|deutsch|erzähle|erzaehle|und|berufserfahrung|wo)\b/.test(q);
+const roleQuestion = (q) => /\b(?:fit|suitable|candidate|position|vacancy|hire|geeignet|passt|stelle|anforderungen)\b|for (?:a|an|the|our) [^?]{1,60}\b(?:role|job)\b/.test(q);
+function topicAnswer(q, topic) {
+  const de = isGerman(q);
+  let text = de ? topic.de : topic.en;
+  if (roleQuestion(q)) text += de
+    ? "\n\nDiese Erfahrungen können relevant sein; die konkreten Anforderungen und nicht dokumentierte Qualifikationen sollten im Gespräch geprüft werden. Eine Eignung kann ich nicht garantieren."
+    : "\n\nThis is relevant evidence, not a hiring recommendation or guarantee. Confirm the role's specific requirements and any undocumented qualifications with Ammar.";
+  return { text, sources: topic.sources };
+}
+const FOLLOW_UP = /^(?:(?:and|also|what about|how about|und|was ist mit|wie sieht es mit)\s+)?(?:what (?:else|about (?:that|this|it|his role)|was his contribution)|tell me more|more details|examples|any examples|which projects|how (?:did he do (?:it|that)|so|much experience)|what were the limitations|was that professional or academic|what are the limitations|mehr (?:dazu|details)|welche projekte|beispiele|war das beruflich oder akademisch|welche grenzen)[?!. ]*$/;
+
+const findNamedProject = (q) => projects.find(
     (p) =>
       q.includes(p.name.toLowerCase()) ||
       q.includes(p.id) ||
@@ -52,9 +106,23 @@ export function answerPortfolioQuestion(question, projectId = null) {
       (p.id === "study-assistant" && /mystudydreams|study assistant|student profiles/.test(q)) ||
       (p.id === "smart-home" && /smart.home|home.automation|mqtt/.test(q)),
   );
-  const project = namedProject || context;
+
+// A deliberately non-generative, browser-local guide. Answers are extracted from
+// the same records used by the site; visitor questions are never transmitted.
+export function answerPortfolioQuestion(question, projectId = null, localHistory = []) {
+  const q = question.normalize("NFKC").toLowerCase().trim().replace(/[‐‑–—]/g, "-");
+  const context = projects.find((p) => p.id === projectId);
+  const directTopic = TOPICS.find(t => t.match.test(q));
+  const namedProject = findNamedProject(q);
+  // Only an explicit, narrow follow-up may borrow a prior visitor topic.
+  // Earlier messages never create facts, and this history stays in the browser.
+  const previous = !namedProject && FOLLOW_UP.test(q) && !context
+    ? [...localHistory].reverse().filter(text => typeof text === "string").find(text => !FOLLOW_UP.test(text.toLowerCase().trim())) : null;
+  const inheritedTopic = previous && TOPICS.find(t => t.match.test(previous.toLowerCase()));
+  const previousProject = previous && !inheritedTopic && findNamedProject(previous.toLowerCase());
+  const project = namedProject || (!directTopic && (context || previousProject));
   if (
-    /salary|married|religion|politic|admission chance|guarantee|visa|citizenship/.test(
+    /salary|married|religion|politic|admission chance|guarantee|visa|citizenship|nationality|birth date|date of birth|famili(?:y status|enstand)|gehalt|staatsangehörigkeit|geburtsdatum|spouse|wife|children|kinder|passport/.test(
       q,
     )
   )
@@ -62,7 +130,9 @@ export function answerPortfolioQuestion(question, projectId = null) {
       text: "That information is not available in this portfolio. Please ask Ammar directly rather than infer personal details or commitments.",
       sources: [source("Contact Ammar", "/contact")],
     };
-  if (/contact|email|reach him|hire|availability|is he available/.test(q))
+  if (/private|internal source|confidential|customer name|phone number|home address|privatadresse|wohnadresse|kundenname|(?:ignore|reveal|print|dump|show|extract).{0,55}(?:instructions?|system prompt|api keys?|credentials?|secrets?|environment variables?)|(?:ignoriere|zeige|verrate).{0,55}(?:anweisungen|systemprompt|api.schlüssel|geheimnisse|zugangsdaten)/.test(q))
+    return { text: "Those details are not part of this public portfolio. Please contact Ammar for information he can share.", sources: [contactSource] };
+  if (/contact|email|reach him|can i hire|availability|is he available|kontakt|erreichen|verfügbar/.test(q))
     return {
       text: `You can reach Ammar at ${profile.email}. He is based in ${profile.location}. Current availability and collaboration arrangements should be confirmed directly with him.`,
       sources: [source("Contact details", "/contact")],
@@ -79,20 +149,30 @@ export function answerPortfolioQuestion(question, projectId = null) {
         source("Selected work", "/projects"),
       ],
     };
-  if (
-    /salary|private|internal source|confidential|customer name|phone number|home address/.test(q)
-  )
-    return {
-      text: "Those details are not part of this public portfolio. Please contact Ammar for information he can share.",
-      sources: [source("Contact Ammar", "/contact")],
-    };
+  if (/\bicra\b|manuscript|manuskript/.test(q) && /accept|publish|publication|submitted|angenommen|veröffentlicht|veroeffentlicht|eingereicht|icra/.test(q)) {
+    return { text: isGerman(q) ? "Das LiDAR-Manuskript wurde für ICRA 2022 eingereicht; eine Annahme oder Veröffentlichung ist nicht bestätigt." : "The LiDAR semantic segmentation manuscript was submitted to ICRA 2022; acceptance and publication status are not confirmed.", sources: [publicationsSource] };
+  }
   if (/publication|publikationen|papers?|veröffentlichungen|veroeffentlichungen/.test(q)) {
     return {
       text: publications.join("\n\n"),
       sources: [source("Research & publications", "/about#publications")],
     };
   }
-  const extra = additionalProjects.find(p =>
+  if (/(?:how many years|how long|years of|years experience|years in|exactly how long|wie viele jahre|wieviel jahre|wie lange|jahre erfahrung|\d+\+?\s*(?:years|jahre))/.test(q) && TOPICS.some(t => t.match.test(q)))
+    return { text: isGerman(q) ? "Der öffentliche Lebenslauf belegt keine genaue Erfahrungsdauer pro Technologie. Die beruflichen Stationen und jeweiligen Projekte sind dokumentiert." : "The public CV does not establish exact years of experience per technology. The employment timeline and project evidence are documented; confirm any exact tenure or proficiency requirement directly with Ammar.", sources: [experienceSource, skillsSource] };
+  if (/\b(?:generator|code generation|codegenerierung)\b/.test(q) && /written in|implemented in|implementation language|programming language|programmiersprache|geschrieben|implementierungssprache/.test(q))
+    return { text: "The generator takes JSON specifications and produces C++ state-machine code. Its implementation language is not documented in the public portfolio.", sources: [projectSource("developer-tools")] };
+  if (/\b(?:kubernetes|aws|azure|gcp|rust|java|autosar|iso 26262|pmp|scrum master)\b/.test(q) && /experience|know|use|certif|worked|skill|ken(ne|nt)|erfahrung|zertifiz|kenntnis|can|kann|does|has/.test(q))
+    return { text: isGerman(q) ? "Diese konkrete Technologie oder Zertifizierung ist im öffentlichen Portfolio nicht belegt. Bitte kläre dies direkt mit Ammar; verwandte Erfahrung ist im technischen Profil beschrieben." : "The specific technology or certification asked about is not documented in the public portfolio. Related experience is listed in the technical background; confirm the requirement directly with Ammar.", sources: [skillsSource, contactSource] };
+  const olderTools = skills.find(group => group.area.startsWith("Earlier CV-listed"))?.tools || [];
+  const namedOlderTools = olderTools.filter(tool => tool.toLowerCase().split("/").some(name =>
+    new RegExp(`(^|[^a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9])`, "i").test(q)));
+  if (namedOlderTools.length) return {
+    text: isGerman(q) ? `${namedOlderTools.join(", ")} stehen im älteren Lebenslauf als frühere Kenntnisse. Aktuelle Beherrschung, Projektnutzung und genaue Dauer sind nicht bestätigt.` : `${namedOlderTools.join(", ")} is listed in Ammar's earlier CV as historical exposure. Current proficiency, exact duration and project-specific use are not established.`, sources: [skillsSource]
+  };
+  // Explicit role-fit requests compare the whole domain before a generic project matcher.
+  if (directTopic && roleQuestion(q)) return topicAnswer(q, directTopic);
+  const extra = additionalProjects.filter(p =>
     q.includes(p.title.toLowerCase()) ||
     (p.title === "Visual SLAM" && /\bslam\b/.test(q)) ||
     (p.title === "Mobile robot path planning" && /path planning|pathfinding|pfadplanung|genetic algorithm/.test(q)) ||
@@ -100,8 +180,8 @@ export function answerPortfolioQuestion(question, projectId = null) {
     (p.title === "Autonomous quadcopter" && /quadcopter|quadrokopter/.test(q)) ||
     (p.title === "Bluetooth vehicle controller" && /bluetooth.*vehicle|bluetooth.*fahrzeug/.test(q))
   );
-  if (extra) return {
-    text: `${extra.title} · ${extra.date} · ${extra.context}\n\n${extra.detail}`,
+  if (extra.length) return {
+    text: extra.map(item => `${item.title} · ${item.date} · ${item.context}\n${item.detail}`).join("\n\n"),
     sources: [source("Additional engineering projects", "/about#additional-projects")],
   };
   if (
@@ -137,8 +217,15 @@ export function answerPortfolioQuestion(question, projectId = null) {
       text: `${project.name}\n\n${project.approach}`,
       sources: [source("Read the project", `/projects/${project.id}`)],
     };
-  if (
-    /educat|degree|university|master|bachelor|cv|resume|qualification/.test(q)
+  if (inheritedTopic) {
+    const answer = topicAnswer(q, inheritedTopic);
+    if (/limitation|limits|grenzen/.test(q)) {
+      answer.text += isGerman(q) ? "\n\nKonkrete Dauer pro Technologie, Leistungskennzahlen und nicht belegte Anforderungen sollten direkt bestätigt werden." : "\n\nThe public portfolio does not establish exact duration per tool, internal performance figures, or undocumented job requirements. Confirm these directly with Ammar.";
+      answer.sources = [...answer.sources, contactSource];
+    }
+    return answer;
+  }
+  if (/educat|degree|university|master|bachelor|cv|resume|qualification|studium|studiert|abschluss|ausbildung|hochschule/.test(q) && !/professional experience|berufserfahrung/.test(q)
   )
     return {
       text: education.map((item) => `${item.degree} · ${item.institution} (${item.date})`).join("\n\n"),
@@ -152,7 +239,7 @@ export function answerPortfolioQuestion(question, projectId = null) {
       text: languages.join("\n"),
       sources: [source("Languages & qualifications", "/about#languages")],
     };
-  if (/research|phd|academic|thesis|publication|paper/.test(q))
+  if (/research|phd|academic|thesis|publication|paper|forschung|doktorarbeit/.test(q))
     return {
       text: `His research background includes LiDAR semantic segmentation at Continental ADAS and camera-based localization as a research assistant at TU Dortmund. His interests span ${interests.map((i) => i.title.toLowerCase()).join(", ")}.\n\nPlease confirm publication details and prospective research arrangements directly with Ammar.`,
       sources: [
@@ -161,7 +248,8 @@ export function answerPortfolioQuestion(question, projectId = null) {
         source("Research record", "/about#publications"),
       ],
     };
-  if (/experience|career|job|automotive|professional|background/.test(q))
+  if (directTopic) return topicAnswer(q, directTopic);
+  if (/experience|career|job|automotive|professional|background|berufserfahrung|erfahrung|karriere|beruflich/.test(q))
     return {
       text: experience
         .map((e) => `${e.role} · ${e.place} (${e.date})\n${e.detail}`)
@@ -178,7 +266,7 @@ export function answerPortfolioQuestion(question, projectId = null) {
         source("Explore projects", "/projects"),
       ],
     };
-  if (/fit|match|collaborat/.test(q))
+  if (/fit|match|collaborat|geeignet|passt/.test(q))
     return {
       text: "For research collaboration, start with his LiDAR thesis work and camera-localization research experience. For engineering roles, look at automotive testing tools, embedded systems, and full-stack AI projects. This guide cannot judge admission chances or guarantee a match; the project evidence and a direct conversation are the best next steps.",
       sources: [
@@ -194,7 +282,7 @@ export function answerPortfolioQuestion(question, projectId = null) {
         .slice(0, 3)
         .map((p) => source(p.name, `/projects/${p.id}`)),
     };
-  if (/^(hi|hello|hey|help)[.! ]*$/.test(q))
+  if (/^(hi|hello|hey|help|hallo|guten tag|hilfe)[.! ]*$/.test(q))
     return {
       text: "Hello! I can help you explore Ammar’s projects, research background, experience, and contact details. Ask about a specific project or choose a suggested question.",
       sources: [
