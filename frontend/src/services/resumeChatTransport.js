@@ -23,9 +23,9 @@ function delay(ms, signal) {
  * The remote adapter uses this same delta/abort/source contract.
  * No prompts or portfolio data are sent over a network.
  */
-export async function streamPortfolioAnswer(question, projectId, { signal, onDelta, localHistory = [] }) {
+export async function streamPortfolioAnswer(question, projectId, { signal, onDelta, localHistory = [], localOnly }) {
   await delay(30, signal);
-  const answer = answerPortfolioQuestion(question, projectId, localHistory);
+  const answer = answerPortfolioQuestion(question, projectId, localHistory, localOnly);
   if (typeof answer?.text !== "string" || !answer.text.trim() || !Array.isArray(answer.sources)) {
     throw new Error("Missing portfolio guide answer");
   }
