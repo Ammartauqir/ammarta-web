@@ -97,10 +97,11 @@
   }
   .resume-chat-send:disabled { opacity: .35; cursor: not-allowed; }
   .resume-chat-footer {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px;
     color: var(--site-muted); font-size: 11px; line-height: 1.4; margin-top: 7px;
   }
-  .resume-chat-footer button { color: var(--site-ink); text-decoration: underline; font-size: 11px; white-space: nowrap; padding: 3px 0; }
+  .resume-chat-footer > span { flex: 1; }
+  .resume-chat-footer button { min-height: 28px; color: var(--site-ink); text-decoration: underline; font-size: 11px; white-space: nowrap; padding: 3px 0; }
   .resume-dialog {
     position: fixed; inset: 0; margin: auto; width: min(980px, calc(100vw - 48px));
     max-width: 100%; height: min(85dvh, 840px); max-height: 100dvh;
@@ -127,7 +128,7 @@
   .clean-home .profile-actions { margin-top: 17px; gap: 6px; }
   .clean-home .profile-actions .button { font-size: 12px; padding-inline: 10px; }
   .homepage-resume-assistant { margin-bottom: 34px; }
-  .resume-chat-inline { height: 355px; border-radius: 12px; }
+  .resume-chat-inline { height: 380px; border-radius: 12px; }
   .resume-chat-header, .resume-chat-expanded .resume-chat-header { padding: 12px; gap: 9px; }
   .resume-chat-icon { width: 34px; height: 34px; border-radius: 8px; }
   .resume-chat-icon svg { width: 19px; height: 19px; }
@@ -140,7 +141,7 @@
   .resume-chat-suggestions { gap: 6px; }
   .resume-chat-suggestions button { padding: 8px 10px; min-height: 38px; font-size: 12px; }
   .resume-chat-composer, .resume-chat-expanded .resume-chat-composer { padding: 9px 12px; }
-  .resume-chat-footer { font-size: 10px; gap: 8px; }
+  .resume-chat-footer { gap: 10px; }
   .resume-chat-footer button { min-height: 30px; }
   .resume-chat-send { width: 44px; height: 44px; }
   .resume-dialog { width: 100%; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
@@ -148,6 +149,12 @@
   .resume-dialog .resume-chat-composer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .resume-chat-expanded .resume-chat-welcome { padding-bottom: 28px; }
   .resume-chat-launcher { font-size: 12px; }
+}
+@media screen and (max-width: 380px) {
+  .resume-chat-inline .resume-chat-welcome { padding: 0; gap: 12px; }
+  .resume-chat-inline .resume-chat-welcome h3 { font-size: 16px; }
+  .resume-chat-inline .resume-chat-suggestions button { padding-inline: 9px; }
+  .resume-chat-inline .resume-chat-suggestions svg { display: none; }
 }
 @media print {
   .homepage-resume-assistant, .resume-dialog { display: none !important; }
@@ -199,9 +206,20 @@
 }
 
 @media screen {
-  .resume-ai-controls { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--site-muted); font-size: 11px; line-height: 1.35; }
-  .resume-ai-controls button { flex-shrink: 0; border: 1px solid var(--site-line); border-radius: 6px; padding: 5px 9px; color: var(--site-ink); font-size: 11px; }
-  .resume-ai-controls button[aria-pressed="true"] { background: var(--site-ink); color: var(--site-raised); }
+  .resume-privacy-panel {
+    position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 1;
+    width: min(330px, 100%); max-height: min(235px, 55dvh); overflow-y: auto;
+    border-radius: 10px; padding: 10px 14px 14px; background: var(--site-raised);
+    border: 1px solid var(--site-line); box-shadow: 0 6px 24px #0002;
+    color: var(--site-muted); font-size: 12px; line-height: 1.45;
+  }
+  .resume-privacy-panel label {
+    display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer;
+    color: var(--site-ink); font-size: 14px; font-weight: 550;
+  }
+  .resume-privacy-panel input { height: 17px; width: 17px; accent-color: var(--site-ink); }
+  .resume-privacy-panel p + p { margin-top: 6px; }
+  .resume-chat .visitor-message, .resume-chat .guide-message { overflow-wrap: anywhere; }
   .resume-answer-mode { color: var(--site-muted); font-size: 11px; margin-bottom: 4px; }
   .resume-response-recovery { flex-wrap: wrap; }
 }

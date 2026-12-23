@@ -40,10 +40,12 @@ test("aborted reader is cancelled", async () => {
 
 test("remote transport never mixes a partial AI answer with local fallback", async () => {
   const original = global.fetch;
-  global.fetch = jest.fn().mockResolvedValue({
-    ok: true, headers: { get: () => "application/x-ndjson" },
-    body: { getReader: () => reader([encode('{"type":"delta","text":"Partial AI"}\n')]) },
-  });
+  global.fetch = jest.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: true }) })
+    .mockResolvedValueOnce({
+      ok: true, headers: { get: () => "application/x-ndjson" },
+      body: { getReader: () => reader([encode('{"type":"delta","text":"Partial AI"}\n')]) },
+    });
   const onMode = jest.fn(), onDelta = jest.fn();
   try {
     await expect(streamResumeAnswer("experience", null, { mode: "ai", history: [], onMode, onDelta })).rejects.toThrow();
@@ -70,4 +72,56 @@ test("maps Phase 6 research and additional-project citations to real portfolio s
   expect(result.sources.map(s => s.to)).toEqual([
     "/about#publications", "/research", "/about#additional-projects",
   ]);
+});
+
+test.each([429, 503])("HTTP %s before an answer uses local context without a second AI attempt", async status => {
+  const original = global.fetch;
+  global.fetch = jest.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: true }) })
+    .mockResolvedValueOnce({ ok: false, status });
+  const chunks = [], onMode = jest.fn();
+  try {
+    await streamResumeAnswer("Which projects?\n[Portfolio: robotics]", null, {
+      mode: "ai", originalQuestion: "Which projects?", localHistory: ["Do you know robotics?"],
+      onMode, onDelta: part => chunks.push(part),
+    });
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(global.fetch.mock.calls[1][1].body)).toEqual({
+      question: "Which projects?\n[Portfolio: robotics]", projectId: null, history: [],
+    });
+    expect(onMode).toHaveBeenLastCalledWith("local-fallback");
+    expect(chunks.join("")).toContain("potential fields and step size");
+  } finally { global.fetch = original; }
+});
+
+test("cancel while checking availability prevents both the POST and automatic fallback", async () => {
+  const original = global.fetch;
+  const controller = new AbortController();
+  const onDelta = jest.fn(), onMode = jest.fn();
+  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ enabled: true }) });
+  try {
+    const response = streamResumeAnswer("Compare his projects", null, {
+      mode: "ai", signal: controller.signal, onDelta, onMode,
+    });
+    controller.abort();
+    await expect(response).rejects.toThrow();
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch.mock.calls[0][1].body).toBeUndefined();
+    expect(onDelta).not.toHaveBeenCalled();
+    expect(onMode.mock.calls).toEqual([["ai"]]);
+  } finally { global.fetch = original; }
+});
+
+test("disabled service receives no question", async () => {
+  const original = global.fetch;
+  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ enabled: false }) });
+  const onMode = jest.fn();
+  try {
+    await streamResumeAnswer("Compare his robotics and research background", null, {
+      mode: "ai", onMode, onDelta: jest.fn(),
+    });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch.mock.calls[0][1].body).toBeUndefined();
+    expect(onMode).toHaveBeenLastCalledWith("local-fallback");
+  } finally { global.fetch = original; }
 });

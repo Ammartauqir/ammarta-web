@@ -27,7 +27,7 @@ independent work rather than new evidence of commercial deployment.
    unknown facts, explicit refusals, prompt injection, and source links.
 
 Phase 6 preserves the UI, dark/light themes, server-side credentials, quotas,
-fallback, and opt-in AI behavior. The bot uses bounded lexical retrieval from
+and fallback. The bot uses bounded lexical retrieval from
 the public snapshot (no embedding API or new external service).
 
 ## Phase 6 quality follow-up
@@ -38,11 +38,40 @@ English/German recruiter topics, uses explicit bounded public-domain summaries,
 recognizes multi-project questions and precise unknowns, and handles narrow
 follow-up questions with the most recent local-only visitor topic. Earlier local
 questions are not transmitted to OpenAI. This is still a deterministic guide,
-not a general-purpose semantic chatbot; complex questions should use opt-in AI.
+not a general-purpose semantic chatbot; complex questions use the automatic routing below.
 
 The companion bot uses strict structured output, separately validating source IDs
 before finishing an answer. Missing/invalid citations produce an incomplete
 response with retry/local-guide recovery, not an apparently sourced answer. Old
-bot compatibility is maintained until sync. The owner selected GPT-6 Luna for the
-next bot release (no new secrets); validate production before Phase 7. See the
+bot compatibility is maintained until sync. The deployed bot defaults to GPT-6 Luna. See the
 bot repository's model comparison script and release checklist.
+
+## Automatic routing
+
+The inline and expanded assistant use the same setting. By default, the browser
+matches common English and German questions against a small set of rules in
+`src/services/resumeRouting.js`. Greetings, contact requests, common facts and
+project shortcuts use the local guide. Common sensitive inputs and requests
+for private information are handled locally. The patterns cannot identify
+every kind of personal information. The notice next to the input names
+OpenAI and Hugging Face and asks visitors to avoid personal details.
+
+For other submissions the browser checks `GET /api/resume-chat` before sending
+the question. The POST can include the selected project, up to three consecutive
+completed AI exchanges, and a fixed public topic label for a follow-up such
+as “Which projects?” after a local robotics answer. The label is omitted if
+it would exceed 600 characters. No prior local visitor text or answer is
+included. A blocked service, timeout or error before the first AI text gives
+a labelled local answer. After partial text, visitors can retry or choose a
+local answer. Stop and Clear chat cancel requests without restarting them.
+
+**Privacy → Local answers only** stops an active AI request and keeps new
+questions local without any chat API calls. Changing the setting starts a fresh
+context for future requests. It cannot retract text already sent. Only this
+setting is saved for chat in browser storage, with an in-memory fallback when
+storage is blocked. Clear chat erases the visible conversation and preserves
+the preference. Automatic mode can increase provider usage. The backend limits
+still apply. Use the existing server flag to disable AI.
+
+The matching bot snapshot refreshes the assistant case study only. Deploy the
+website first, then sync the reviewed snapshot. No model or secret change is needed.

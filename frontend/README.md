@@ -30,12 +30,11 @@ and `/sandbox`. Existing blog URLs are preserved.
   preferences disable reveal/transition effects.
 - `/about#cv` offers browser print/save-as-PDF for the current web profile;
   it is not a newly authored academic CV document.
-- The native **Portfolio guide** is a deterministic, source-linked guide built
-  from site content (`services/portfolioGuide.js`). Questions stay in browser
-  memory; the guide makes no external model calls and clears on reload.
-  It is explicitly labeled as non-generative. The separate, existing Hugging
-  Face AI résumé chat remains available through its own link; its model,
-  availability, and data handling are separate from this frontend.
+- The **Resume assistant** handles common questions locally and routes more
+  complex questions and follow-ups to the public portfolio AI via the same-origin
+  proxy. **Privacy → Local answers only** keeps all questions in the browser.
+  See [routing and privacy](PHASE6_RESUME_KNOWLEDGE.md#automatic-routing)
+  and [service configuration](PHASE5_RESUME_AI.md).
 - Observatory artwork is procedural SVG, explicitly synthetic. Replace it
   with properly aligned, permitted sensor images for a real comparison.
 - Contact and interest-list forms use the existing Flask API, with timeouts,

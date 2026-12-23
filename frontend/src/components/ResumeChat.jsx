@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useId, useLayoutEffect } from "react";
+import React, { useState, useEffect, useRef, useId, useLayoutEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAssistant } from "../context/AssistantContext";
 import { projects } from "../data/portfolio";
@@ -15,12 +15,54 @@ const projectSuggestions = [
   ["Evidence & limitations", "Show evidence and limitations"],
 ];
 
-// Both modes reuse this UI and the conversation held by AssistantProvider.
-// The same interface supports the local guide and opt-in AI streaming.
+function ChatPrivacy({ localOnly, changePrivacy }) {
+  const [visible, setVisible] = useState(false);
+  const panelId = useId();
+  const trigger = useRef(null);
+  const root = useRef(null);
+
+  useEffect(() => {
+    if (!visible) return;
+    const dismiss = (event) => {
+      if (!root.current?.contains(event.target)) setVisible(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [visible]);
+
+  return (
+    <div className="resume-privacy" ref={root} onKeyDown={(event) => {
+      if (visible && event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setVisible(false);
+        trigger.current?.focus();
+      }
+    }}>
+      <button type="button" ref={trigger} aria-label="Chat privacy" aria-expanded={visible}
+        aria-controls={panelId} onClick={() => setVisible(value => !value)}>Privacy</button>
+      <div id={panelId} className="resume-privacy-panel" hidden={!visible}>
+        <label>
+          <input type="checkbox" checked={localOnly} onChange={(event) => changePrivacy(event.target.checked)} />
+          Local answers only
+        </label>
+        <p>Common questions stay in your browser. Others go to OpenAI via Hugging Face with the relevant
+          portfolio topic and up to three recent AI exchanges. Providers may retain this text.</p>
+        <p>Check the box to keep all new questions local. Your browser remembers this setting.</p>
+      </div>
+    </div>
+  );
+}
+
+// Both sizes share one conversation and one privacy preference.
 export default function ResumeChat({ expanded = false, titleId, closeButtonRef, inputRef }) {
   const {
     open, projectId, question, setQuestion, messages, ask, clearChat, openAssistant, closeAssistant,
-    isResponding, lastActivityId, stop, retry, aiAvailable, mode, chooseMode,
+    isResponding, lastActivityId, stop, retry, localOnly, changePrivacy,
   } = useAssistant();
   const id = useId();
   const conversation = useRef(null);
@@ -156,7 +198,7 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
             <div className="visitor-message">{message.question}</div>
             <div className="guide-message" data-response-status={message.status}>
               {message.answerMode !== "local" && <div className="resume-answer-mode">
-                {message.answerMode === "ai" ? "AI response" : "AI unavailable · local guide"}
+                {message.answerMode === "ai" ? "AI response · Verify sources" : "AI unavailable · local guide"}
               </div>}
               {message.status === "loading" && (
                 <div className="resume-response-loading">
@@ -186,7 +228,7 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
                   <span>{message.status === "stopped" ? "Response stopped." : message.error}</span>
                   <button type="button" disabled={isResponding} onClick={() => retry(message)}
                     aria-label="Retry response"><Icon name="retry" size={16} /> Retry</button>
-                  {message.mode === "ai" && <button type="button" disabled={isResponding}
+                  {message.mode === "ai" && !localOnly && <button type="button" disabled={isResponding}
                     onClick={() => retry(message, true)}>Use local guide</button>}
                 </div>
               )}
@@ -203,19 +245,12 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
           : latestActivity?.status === "stopped" ? "Response stopped." : ""}
       </div>
       <footer className="resume-chat-composer">
-        {aiAvailable && <div className="resume-ai-controls">
-          <button type="button" aria-pressed={mode === "ai"} disabled={isResponding}
-            onClick={() => chooseMode(mode === "ai" ? "local" : "ai")}>
-            {mode === "ai" ? "AI mode: on" : "Use AI"}
-          </button>
-          <span>{mode === "ai" ? "Questions and recent AI turns go to OpenAI via Hugging Face. Avoid personal information."
-            : "AI answers with public portfolio facts · sends questions to OpenAI"}</span>
-        </div>}
         <form onSubmit={submit}>
           <label className="sr-only" htmlFor={id}>Your question about Ammar’s portfolio</label>
           <textarea
             ref={composer}
             id={id}
+            aria-describedby={id + "-notice"}
             value={question}
             rows={1}
             maxLength={600}
@@ -247,7 +282,9 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
           )}
         </form>
         <div className="resume-chat-footer">
-          <span>{mode === "ai" ? "AI may make mistakes · verify sources" : "Source-based guide · questions stay in your browser"}</span>
+          <span id={id + "-notice"}>{localOnly ? "Local only · Questions stay in your browser."
+            : "Some questions go to OpenAI via Hugging Face. Avoid personal details."}</span>
+          <ChatPrivacy localOnly={localOnly} changePrivacy={changePrivacy} />
           <button type="button" disabled={!messages.length && !question.trim()} onClick={clearChat}>
             Clear chat
           </button>

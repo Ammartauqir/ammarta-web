@@ -24,7 +24,7 @@ function delay(ms, signal) {
  * No prompts or portfolio data are sent over a network.
  */
 export async function streamPortfolioAnswer(question, projectId, { signal, onDelta, localHistory = [] }) {
-  await delay(240, signal);
+  await delay(30, signal);
   const answer = answerPortfolioQuestion(question, projectId, localHistory);
   if (typeof answer?.text !== "string" || !answer.text.trim() || !Array.isArray(answer.sources)) {
     throw new Error("Missing portfolio guide answer");
@@ -33,7 +33,7 @@ export async function streamPortfolioAnswer(question, projectId, { signal, onDel
   // Group by Unicode code points to avoid splitting surrogate pairs.
   const characters = Array.from(answer.text);
   for (let offset = 0; offset < characters.length; offset += 24) {
-    await delay(25, signal);
+    await delay(8, signal);
     onDelta(characters.slice(offset, offset + 24).join(""));
   }
   return { sources: answer.sources };
@@ -106,10 +106,22 @@ export async function streamResumeAnswer(question, projectId, options) {
   const { signal, mode = "local", history = [], onDelta, onMode = () => {} } = options;
   if (mode !== "ai") return streamPortfolioAnswer(question, projectId, options);
   onMode("ai");
+  // Check availability only for a submitted AI question. A disabled endpoint
+  // receives no question. Use separate deadlines so a stalled first response
+  // falls back without conflating a network timeout with visitor cancellation.
+  const remote = new AbortController();
+  const cancel = () => remote.abort();
+  if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
+  signal?.addEventListener("abort", cancel, { once: true });
+  let timer = setTimeout(cancel, 5000);
   let started = false;
   try {
+    const enabled = await fetchAiAvailability(remote.signal);
+    if (!enabled || remote.signal.aborted) throw new Error("AI unavailable");
+    clearTimeout(timer);
+    timer = setTimeout(cancel, 46000);
     const res = await fetch("/api/resume-chat", {
-      method: "POST", cache: "no-store", signal,
+      method: "POST", cache: "no-store", signal: remote.signal,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question, projectId, history }),
     });
@@ -119,11 +131,14 @@ export async function streamResumeAnswer(question, projectId, options) {
     return await readResumeStream(res.body.getReader(), (delta) => {
       started = true;
       onDelta(delta);
-    }, signal);
+    }, remote.signal);
   } catch (error) {
     // Don't silently mix two different answers or restart after the visitor stops.
     if (started || signal?.aborted) throw error;
     onMode("local-fallback");
-    return streamPortfolioAnswer(question, projectId, options);
+    return streamPortfolioAnswer(options.originalQuestion || question, projectId, options);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", cancel);
   }
 }

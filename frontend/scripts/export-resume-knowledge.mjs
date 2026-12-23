@@ -34,6 +34,6 @@ const facts = {
 for (const project of m.projects) {
   facts["project-" + project.id] = fields(project, ["name", "title", "summary", "contribution", "evidence", "type", "year", "tags", "approach"]);
 }
-const pack = { schemaVersion: 2, version: "2026-12-22-phase6", portfolioCommit: commit, facts };
+const pack = { schemaVersion: 2, version: "2026-12-23-phase6-hybrid", portfolioCommit: commit, facts };
 fs.mkdirSync(path.dirname(output), { recursive: true });
 fs.writeFileSync(output, JSON.stringify(pack, null, 2) + "\n");

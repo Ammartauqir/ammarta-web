@@ -1,5 +1,15 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { streamResumeAnswer, fetchAiAvailability } from "../services/resumeChatTransport";
+import { streamResumeAnswer } from "../services/resumeChatTransport";
+import { recentAiHistory, routeResumeQuestion } from "../services/resumeRouting";
+
+const LOCAL_ONLY_KEY = "resume-local-only";
+function prefersLocal() {
+  try {
+    return localStorage.getItem(LOCAL_ONLY_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
 
 const AssistantContext = createContext(null);
 const DEFAULT_TIMEOUT_MS = 20000;
@@ -13,24 +23,11 @@ export function AssistantProvider({
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState([]);
   const [activeId, setActiveId] = useState(null);
-  const [aiAvailable, setAiAvailable] = useState(false);
-  const [mode, setMode] = useState("local");
+  const [localOnly, setLocalOnly] = useState(prefersLocal);
+  const privacyBoundary = useRef(0);
   const [lastActivityId, setLastActivityId] = useState(null);
   const nextId = useRef(0);
   const activeRequest = useRef(null);
-
-  useEffect(() => {
-    if (transport !== streamResumeAnswer) return;
-    const controller = new AbortController();
-    fetchAiAvailability(controller.signal).then((available) => {
-      if (!controller.signal.aborted) setAiAvailable(available);
-    });
-    return () => controller.abort();
-  }, [transport]);
-
-  const chooseMode = useCallback((next) => {
-    if (!activeRequest.current && (next === "local" || (next === "ai" && aiAvailable))) setMode(next);
-  }, [aiAvailable]);
 
   const openAssistant = useCallback(
     (projectId = null) => setState({ open: true, projectId }),
@@ -57,7 +54,7 @@ export function AssistantProvider({
   const start = useCallback((message) => {
     // Ref guard also blocks rapid clicks before React has rendered the busy state.
     if (activeRequest.current) return false;
-    const request = { id: message.id, controller: new AbortController(), timer: null, text: "" };
+    const request = { id: message.id, mode: message.mode, controller: new AbortController(), timer: null, text: "" };
     activeRequest.current = request;
     setActiveId(message.id);
     setLastActivityId(message.id);
@@ -68,9 +65,10 @@ export function AssistantProvider({
 
     (async () => {
       try {
-        const result = await transport(message.question, message.projectId, {
+        const result = await transport(message.requestQuestion || message.question, message.projectId, {
           signal: request.controller.signal,
           mode: message.mode, history: message.history, localHistory: message.localHistory,
+          originalQuestion: message.question,
           onMode: (answerMode) => {
             if (activeRequest.current === request) updateMessage(message.id, { answerMode });
           },
@@ -99,33 +97,61 @@ export function AssistantProvider({
   const ask = useCallback((text, projectId = null) => {
     const cleaned = text.trim().slice(0, 600);
     if (!cleaned || activeRequest.current) return;
-    const history = mode === "ai" ? messages
-      .filter((m) => m.status === "complete" && m.answerMode === "ai")
-      .slice(-3).flatMap((m) => [
-        { role: "user", content: m.question },
-        { role: "assistant", content: m.text.slice(0, 1800) },
-      ]) : [];
-    const localHistory = messages.filter(m => m.status === "complete" && m.answerMode !== "ai").slice(-3).map(m => m.question);
+    const recent = messages.filter(m => m.id > privacyBoundary.current);
+    const previous = recent[recent.length - 1];
+    const route = routeResumeQuestion(cleaned, projectId,
+      previous?.status === "complete" ? previous : null, localOnly);
+    const history = route.mode === "ai" ? recentAiHistory(recent) : [];
+    const localHistory = recent.filter(m => m.status === "complete" && m.answerMode !== "ai")
+      .slice(-3).map(m => m.question);
     const message = {
-      mode, answerMode: mode, history, localHistory,
+      ...route, answerMode: route.mode, history, localHistory,
       id: ++nextId.current, question: cleaned, projectId, text: "", sources: [], status: "loading", error: null,
     };
     setMessages((prev) => [...prev, message].slice(-12));
     setQuestion("");
     start(message);
-  }, [start, mode, messages]);
+  }, [start, localOnly, messages]);
 
   const stop = useCallback(() => {
     const request = activeRequest.current;
     if (request && release(request, true)) updateMessage(request.id, { status: "stopped" });
   }, [release, updateMessage]);
 
+  const applyPrivacy = useCallback((onlyLocal) => {
+    // Switching privacy starts a fresh context without removing the transcript.
+    privacyBoundary.current = nextId.current;
+    if (onlyLocal && activeRequest.current?.mode === "ai") stop();
+    setLocalOnly(onlyLocal);
+  }, [stop]);
+
+  useEffect(() => {
+    // Honor an opt-out from another tab, but never silently turn AI back on
+    // while a visitor could be drafting under a local-only notice.
+    function onStorage(event) {
+      if (event.key === LOCAL_ONLY_KEY && event.newValue === "true") applyPrivacy(true);
+    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [applyPrivacy]);
+
+  const changePrivacy = useCallback((onlyLocal) => {
+    applyPrivacy(onlyLocal);
+    try {
+      if (onlyLocal) localStorage.setItem(LOCAL_ONLY_KEY, "true");
+      else localStorage.removeItem(LOCAL_ONLY_KEY);
+    } catch {
+      // Storage is optional. The shared in-memory choice still applies.
+    }
+  }, [applyPrivacy]);
+
   const retry = useCallback((message, local = false) => {
     if (activeRequest.current || !["error", "stopped"].includes(message.status)) return;
-    const next = local || mode !== "ai" ? { ...message, mode: "local", history: [] } : message;
-    updateMessage(message.id, { mode: next.mode, history: next.history, answerMode: next.mode, status: "loading", text: "", sources: [], error: null });
+    const next = local || localOnly || message.id <= privacyBoundary.current
+      ? { ...message, mode: "local", history: [], requestQuestion: undefined } : message;
+    updateMessage(message.id, { mode: next.mode, history: next.history, requestQuestion: next.requestQuestion, answerMode: next.mode, status: "loading", text: "", sources: [], error: null });
     start(next);
-  }, [start, updateMessage, mode]);
+  }, [start, updateMessage, localOnly]);
 
   const clearChat = useCallback(() => {
     const request = activeRequest.current;
@@ -148,7 +174,7 @@ export function AssistantProvider({
   return (
     <AssistantContext.Provider value={{
       ...state, question, setQuestion, messages, ask, clearChat, openAssistant, closeAssistant,
-      isResponding: activeId !== null, lastActivityId, stop, retry, aiAvailable, mode, chooseMode,
+      isResponding: activeId !== null, lastActivityId, stop, retry, localOnly, changePrivacy,
     }}>
       {children}
     </AssistantContext.Provider>
