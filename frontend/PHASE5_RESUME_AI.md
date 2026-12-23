@@ -3,10 +3,11 @@
 Companion repository: https://github.com/Ammartauqir/ammarta-chatbot
 
 The inline homepage assistant and expanded chat share the existing conversation.
-The default guide runs entirely in the browser. When the Vercel environment
-enables AI, the visitor can explicitly opt in via **Use AI**. The browser sends
-only the question, selected public project ID and up to three prior completed AI
-turns to the same-origin `/api/resume-chat` function. It never sends a secret.
+The current [automatic routing](PHASE6_RESUME_KNOWLEDGE.md#automatic-routing)
+replaces the original Phase 5 opt-in. The browser checks the server flag only
+when handling an AI-bound submission. When enabled it sends a question, optional
+public topic or project context and up to three prior completed AI exchanges
+to the same-origin `/api/resume-chat` function.
 The function forwards to the fixed Hugging Face Space URL using a server-only
 shared bearer secret. No contact collection, notifications, or application-side
 chat persistence. The provider may process/retain submitted text.

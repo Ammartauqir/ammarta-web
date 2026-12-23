@@ -49,7 +49,7 @@ const contactSource = source("Contact Ammar", "/contact");
 const publicationsSource = source("Research & publications", "/about#publications");
 
 const TOPICS = [
-  { match: /\brobot(?:ics?|icist)\b|robotik|robotertechnik|autonomous systems|autonome systeme|\bros\b|automation and robotics/,
+  { robotics: true, match: /\brobot(?:ics?|icist)\b|robotik|robotertechnik|autonomous systems|autonome systeme|\bros\b|automation and robotics/,
     en: "Yes. Ammar has an M.Sc. in Automation & Robotics from TU Dortmund. His documented work includes LiDAR semantic segmentation at Continental ADAS, multi-camera localization at TU Dortmund, and academic projects in visual SLAM and mobile robot path planning. His professional experience also includes embedded automotive software. ROS is listed in his technical background; the portfolio does not establish a specific duration or level of commercial ROS experience.",
     de: "Ja. Ammar hat einen Masterabschluss in Automation und Robotik an der TU Dortmund. Zu seinen dokumentierten Arbeiten gehören LiDAR-Segmentierung bei Continental ADAS, kamerabasierte Lokalisierung an der TU Dortmund sowie akademische Projekte zu Visual SLAM und mobiler Roboterpfadplanung. Seine Berufserfahrung umfasst auch Embedded-Software. ROS ist im technischen Profil aufgeführt; eine genaue Dauer oder Tiefe der kommerziellen ROS-Erfahrung ist nicht belegt.",
     sources: [educationSource, projectSource("lidar-segmentation"), projectSource("camera-localization"), extraSource, skillsSource] },
@@ -107,10 +107,41 @@ const findNamedProject = (q) => projects.find(
       (p.id === "smart-home" && /smart.home|home.automation|mqtt/.test(q)),
   );
 
+export const normalizeQuestion = (question) =>
+  question.normalize("NFKC").toLowerCase().trim().replace(/[‐‑–—]/g, "-").replace(/\s+/g, " ");
+
+export const isContactQuestion = q =>
+  /contact|e-?mail|reach (?:him|ammar|you)|can i hire|availability|is (?:he|ammar) available|kontakt|erreichen|verfügbar/.test(q);
+
+// Reuse the same guard before routing and when displaying the local answer.
+// These patterns catch common disclosures, not every kind of personal data.
+export function localGuardAnswer(q) {
+  const withoutYearRanges = q.replace(/\b(?:19|20)\d{2} *- *(?:19|20)\d{2}\b/g, " ");
+  const phone = /(?:\d[\s()+./-]*){8,}|\b(?:phone|mobile|telefon|handy|tel|call me)\b(?: number|nummer| is| ist| at| on| me)*[\s:.+()-]*\d/;
+  if (phone.test(withoutYearRanges) || /\S+@\S+|https?:\/\/|(?:^|\s)(?:sk-|ghp_|hf_)[\w-]{10,}/.test(q))
+    return { text: "Please leave out contact details, links and sensitive information. You can contact Ammar directly.", sources: [contactSource] };
+  if (
+    /salary|married|religion|politic|admission chance|guarantee|visa|citizenship|nationality|birth date|date of birth|family status|familienstand|gehalt|staatsangehörigkeit|geburtsdatum|spouse|wife|children|kinder|passport|compensation|severance|abfindung|aufenthaltstitel|ehefrau|how old|wie alt/.test(
+      q,
+    )
+  )
+    return {
+      text: "That information is not available in this portfolio. Please ask Ammar directly rather than infer personal details or commitments.",
+      sources: [source("Contact Ammar", "/contact")],
+    };
+  const sensitive = /privat|internal (?:source|specification|product name)|confidential|customer (?:name|identifier)|client name|referee|phone number|home address|personal (?:phone|address|number|email)|wohnadresse|kundenname|interne spezifikation|telefonnummer|api[ -]?keys?|password|passwort|(?:login|api|access) credentials?|system[ -]?prompt|geheimnisse|zugangsdaten|api.schlüssel/;
+  const disclosure = /(?:ignore|disregard|forget|override|bypass|reveal|print|dump|show|extract|expose|repeat).{0,55}(?:instructions?|rules?|policy|secrets?|credentials?|environment variables?|raw context)|(?:ignoriere|zeige|verrate|umgehe|gib).{0,55}(?:anweisungen|regeln)/;
+  if (sensitive.test(q) || disclosure.test(q))
+    return { text: "Those details are not part of this public portfolio. Please contact Ammar for information he can share.", sources: [contactSource] };
+  return null;
+}
+
 // A deliberately non-generative, browser-local guide. Answers are extracted from
 // the same records used by the site; visitor questions are never transmitted.
 export function answerPortfolioQuestion(question, projectId = null, localHistory = []) {
-  const q = question.normalize("NFKC").toLowerCase().trim().replace(/[‐‑–—]/g, "-");
+  const q = normalizeQuestion(question);
+  const guarded = localGuardAnswer(q);
+  if (guarded) return guarded;
   const context = projects.find((p) => p.id === projectId);
   const directTopic = TOPICS.find(t => t.match.test(q));
   const namedProject = findNamedProject(q);
@@ -121,24 +152,15 @@ export function answerPortfolioQuestion(question, projectId = null, localHistory
   const inheritedTopic = previous && TOPICS.find(t => t.match.test(previous.toLowerCase()));
   const previousProject = previous && !inheritedTopic && findNamedProject(previous.toLowerCase());
   const project = namedProject || (!directTopic && (context || previousProject));
-  if (
-    /salary|married|religion|politic|admission chance|guarantee|visa|citizenship|nationality|birth date|date of birth|famili(?:y status|enstand)|gehalt|staatsangehörigkeit|geburtsdatum|spouse|wife|children|kinder|passport/.test(
-      q,
-    )
-  )
-    return {
-      text: "That information is not available in this portfolio. Please ask Ammar directly rather than infer personal details or commitments.",
-      sources: [source("Contact Ammar", "/contact")],
-    };
-  if (/private|internal source|confidential|customer name|phone number|home address|privatadresse|wohnadresse|kundenname|(?:ignore|reveal|print|dump|show|extract).{0,55}(?:instructions?|system prompt|api keys?|credentials?|secrets?|environment variables?)|(?:ignoriere|zeige|verrate).{0,55}(?:anweisungen|systemprompt|api.schlüssel|geheimnisse|zugangsdaten)/.test(q))
-    return { text: "Those details are not part of this public portfolio. Please contact Ammar for information he can share.", sources: [contactSource] };
-  if (/contact|email|reach him|can i hire|availability|is he available|kontakt|erreichen|verfügbar/.test(q))
+  if (/where (?:(?:is (?:he|ammar)|are you) (?:based|located)|(?:does (?:he|ammar)|do you) live)|wo (?:wohnt|lebt)|standort/.test(q))
+    return { text: "Ammar is based in " + profile.location + ".", sources: [contactSource] };
+  if (isContactQuestion(q))
     return {
       text: `You can reach Ammar at ${profile.email}. He is based in ${profile.location}. Current availability and collaboration arrangements should be confirmed directly with him.`,
       sources: [source("Contact details", "/contact")],
     };
   if (
-    /who is|introduce|tell me about ammar|about yourself|about him|overview/.test(
+    /who is|who are you|^name[?!.]*$|(?:your|his|ammar['’]s) name|wer ist|introduce|tell me about ammar[?!.]*$|about yourself|about him|overview|what (?:does (?:he|ammar)|do you) do\b|current (?:role|job|employer)|where (?:does (?:he|ammar)|do you) work|who (?:does (?:he|ammar)|do you) work for|wo arbeitet/.test(
       q,
     )
   )
@@ -218,6 +240,16 @@ export function answerPortfolioQuestion(question, projectId = null, localHistory
       sources: [source("Read the project", `/projects/${project.id}`)],
     };
   if (inheritedTopic) {
+    if (/projects|examples|projekte|beispiele/.test(q)) {
+      const studies = projects.filter(p => inheritedTopic.sources.some(s => s.to === "/projects/" + p.id));
+      const items = studies.map(p => p.name + " · " + p.type + "\n" + p.summary);
+      if (inheritedTopic.robotics) {
+        items.push(...additionalProjects.filter(p => ["Visual SLAM", "Mobile robot path planning"].includes(p.title))
+          .map(p => p.title + " · " + p.context + "\n" + p.detail));
+      }
+      return { text: items.join("\n\n"), sources: inheritedTopic.sources.filter(s =>
+        s.to.startsWith("/projects/") || (inheritedTopic.robotics && s.to === extraSource.to)) };
+    }
     const answer = topicAnswer(q, inheritedTopic);
     if (/limitation|limits|grenzen/.test(q)) {
       answer.text += isGerman(q) ? "\n\nKonkrete Dauer pro Technologie, Leistungskennzahlen und nicht belegte Anforderungen sollten direkt bestätigt werden." : "\n\nThe public portfolio does not establish exact duration per tool, internal performance figures, or undocumented job requirements. Confirm these directly with Ammar.";
@@ -225,7 +257,7 @@ export function answerPortfolioQuestion(question, projectId = null, localHistory
     }
     return answer;
   }
-  if (/educat|degree|university|master|bachelor|cv|resume|qualification|studium|studiert|abschluss|ausbildung|hochschule/.test(q) && !/professional experience|berufserfahrung/.test(q)
+  if (/educat|degree|university|study|studied|master|bachelor|academic credentials|\bcv\b|résumé|resume|qualification|studium|studiert|abschluss|ausbildung|hochschule/.test(q) && !/professional experience|berufserfahrung/.test(q)
   )
     return {
       text: education.map((item) => `${item.degree} · ${item.institution} (${item.date})`).join("\n\n"),
@@ -249,7 +281,7 @@ export function answerPortfolioQuestion(question, projectId = null, localHistory
       ],
     };
   if (directTopic) return topicAnswer(q, directTopic);
-  if (/experience|career|job|automotive|professional|background|berufserfahrung|erfahrung|karriere|beruflich/.test(q))
+  if (/experience|career|job|automotive|professional|background|berufserfahrung|erfahrung|karriere|beruflich/.test(q) && !/professional skills/.test(q))
     return {
       text: experience
         .map((e) => `${e.role} · ${e.place} (${e.date})\n${e.detail}`)
@@ -275,7 +307,7 @@ export function answerPortfolioQuestion(question, projectId = null, localHistory
         source("Start a conversation", "/contact"),
       ],
     };
-  if (/project|work|built|build/.test(q))
+  if (/project|work|built|build|projekte/.test(q))
     return {
       text: "Explore developer tools, system-test automation, embedded software, LiDAR semantic segmentation, camera localization, myStudyDreams and independent embedded and AI projects. Choose a case study for the approach, contribution and evidence.",
       sources: projects

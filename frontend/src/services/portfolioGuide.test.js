@@ -125,7 +125,7 @@ test.each([
 });
 
 test("local topic follow-ups use only prior questions and don't override a new subject", () => {
-  expect(answerPortfolioQuestion("Which projects?", null, ["do you know robotics"]).text).toContain("mobile robot path planning");
+  expect(answerPortfolioQuestion("Which projects?", null, ["do you know robotics"]).text).toContain("Mobile robot path planning");
   expect(answerPortfolioQuestion("What were the limitations?", null, ["do you know robotics", "Which projects?"]).text).toContain("does not establish exact duration");
   expect(answerPortfolioQuestion("What languages does he speak?", null, ["do you know robotics"]).text).toContain("German · certified B1");
   expect(answerPortfolioQuestion("What is the capital of Peru?", null, ["do you know robotics"]).text).toContain("don’t have a supported answer");

@@ -197,7 +197,7 @@ test("a silent transport times out, aborts, and offers retry; clear chat cancels
   }
 });
 
-test("AI is opt-in, streams inline, and sends only bounded completed AI history in expanded view", async () => {
+function mockAssistantApi() {
   const { TextEncoder, TextDecoder } = require("util");
   global.TextDecoder = TextDecoder;
   const previous = global.fetch;
@@ -215,33 +215,100 @@ test("AI is opt-in, streams inline, and sends only bounded completed AI history 
       }, cancel: async () => {} }) },
     };
   });
+  return { calls, restore: () => { global.fetch = previous; } };
+}
+
+function submit(chat, question) {
+  fireEvent.change(chat.getByRole("textbox"), { target: { value: question } });
+  fireEvent.click(chat.getByRole("button", { name: "Send question" }));
+}
+
+function privacy(chat) {
+  fireEvent.click(chat.getByRole("button", { name: "Chat privacy" }));
+  return chat.getByRole("checkbox", { name: "Local answers only" });
+}
+
+test("automatic chat sends no simple questions and attaches only public topic labels to follow-ups", async () => {
+  const api = mockAssistantApi();
   try {
     renderChat("/", { transport: undefined });
     const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
-    const optIn = await inline.findByRole("button", { name: "Use AI" });
-    expect(optIn).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(optIn);
-    expect(inline.getByText(/recent AI turns go to OpenAI/)).toBeInTheDocument();
-    fireEvent.click(inline.getByRole("button", { name: "What is his professional experience?" }));
-    await waitFor(() => expect(inline.getByRole("link", { name: "Experience" })).toBeInTheDocument());
-    expect(calls[0].history).toEqual([]);
+    expect(inline.queryByRole("button", { name: /Use AI|AI mode/ })).not.toBeInTheDocument();
+    expect(inline.getByRole("textbox")).toHaveAccessibleDescription(/OpenAI via Hugging Face/);
+    submit(inline, "Do you know robotics?");
+    await inline.findByRole("link", { name: "Education" });
+    expect(global.fetch).not.toHaveBeenCalled();
+    submit(inline, "Which projects?");
+    expect(await inline.findByRole("link", { name: "Experience" })).toHaveAttribute("href", "/about#experience");
+    expect(api.calls).toEqual([{ question: "Which projects?\n[Portfolio: robotics]", projectId: null, history: [] }]);
+    expect(inline.getByText("Which projects?")).toBeInTheDocument();
     fireEvent.click(inline.getByRole("button", { name: "Expand resume assistant" }));
     const expanded = within(screen.getByRole("dialog"));
-    expect(expanded.getByRole("button", { name: "AI mode: on" })).toBeInTheDocument();
-    fireEvent.change(expanded.getByRole("textbox"), { target: { value: "And his skills?" } });
-    fireEvent.click(expanded.getByRole("button", { name: "Send question" }));
-    await waitFor(() => expect(calls).toHaveLength(2));
-    expect(calls[1].history).toEqual([
-      { role: "user", content: "What is his professional experience?" },
+    submit(expanded, "And his skills?");
+    await expanded.findByRole("button", { name: "Send question" });
+    expect(api.calls[1].history).toEqual([
+      { role: "user", content: "Which projects?\n[Portfolio: robotics]" },
       { role: "assistant", content: "Public factual answer." },
     ]);
-    await waitFor(() => expect(expanded.getByRole("button", { name: "Send question" })).toBeInTheDocument());
-  } finally { global.fetch = previous; }
+    expect(JSON.stringify(api.calls)).not.toContain("Do you know robotics?");
+  } finally { api.restore(); }
 });
 
+test("local-only survives minimize, clear and reload, excludes prior chat when switching back", async () => {
+  const api = mockAssistantApi();
+  try {
+    const view = renderChat("/", { transport: undefined });
+    const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
+    submit(inline, "Compare his embedded and robotics work");
+    await inline.findByRole("link", { name: "Experience" });
+    fireEvent.click(inline.getByRole("button", { name: "Expand resume assistant" }));
+    const expanded = within(screen.getByRole("dialog"));
+    const checkbox = privacy(expanded);
+    expect(checkbox).not.toBeChecked();
+    fireEvent.click(checkbox);
+    fireEvent.keyDown(checkbox, { key: "Escape" });
+    expect(expanded.getByRole("button", { name: "Chat privacy" })).toHaveFocus();
+    expect(expanded.queryByRole("checkbox")).not.toBeInTheDocument();
+    fireEvent.click(expanded.getByRole("button", { name: "Minimize resume assistant" }));
+    expect(inline.getByRole("textbox")).toHaveAccessibleDescription(/stay in your browser/);
+    global.fetch.mockClear();
+    submit(inline, "Compare his LiDAR and robotics projects");
+    await inline.findByRole("button", { name: "Send question" });
+    expect(global.fetch).not.toHaveBeenCalled();
+    fireEvent.click(privacy(inline));
+    submit(inline, "Which projects?");
+    await inline.findByRole("button", { name: "Send question" });
+    expect(api.calls[1]).toEqual({ question: "Which projects?", projectId: null, history: [] });
+    fireEvent.click(inline.getByRole("checkbox", { name: "Local answers only" }));
+    fireEvent.click(inline.getByRole("button", { name: "Clear chat" }));
+    view.unmount();
+    renderChat("/", { transport: undefined });
+    const fresh = within(screen.getByRole("region", { name: "Resume assistant" }));
+    expect(privacy(fresh)).toBeChecked();
+    expect(fresh.getByRole("log")).not.toHaveTextContent("Which projects?");
+    expect(JSON.stringify(localStorage)).not.toContain("LiDAR");
+  } finally { api.restore(); localStorage.clear(); }
+});
+
+test("switching to local-only cancels in-flight AI and keeps retry local", async () => {
+  const { transport, attempts } = controlledTransport();
+  try {
+    renderChat("/", { transport });
+    const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
+    submit(inline, "Compare his LiDAR and robotics projects");
+    expect(transport.mock.calls[0][2].mode).toBe("ai");
+    fireEvent.click(privacy(inline));
+    expect(attempts[0].signal.aborted).toBe(true);
+    fireEvent.click(inline.getByRole("button", { name: "Retry response" }));
+    expect(transport.mock.calls[1][2]).toMatchObject({ mode: "local", history: [] });
+    fireEvent.click(inline.getByRole("button", { name: "Clear chat" }));
+  } finally { localStorage.clear(); }
+});
 
 test("reported robotics question works inline without AI and context survives expansion", async () => {
+  localStorage.setItem("resume-local-only", "true");
   renderChat();
+  localStorage.clear();
   const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
   fireEvent.change(inline.getByRole("textbox"), { target: { value: "do you know robotics" } });
   fireEvent.click(inline.getByRole("button", { name: "Send question" }));
@@ -251,6 +318,21 @@ test("reported robotics question works inline without AI and context survives ex
   const expanded = within(screen.getByRole("dialog"));
   fireEvent.change(expanded.getByRole("textbox"), { target: { value: "Which projects?" } });
   fireEvent.click(expanded.getByRole("button", { name: "Send question" }));
-  await waitFor(() => expect(expanded.getAllByText(/mobile robot path planning/)).toHaveLength(2));
+  expect(await within(expanded.getByRole("log")).findByText(/potential fields and step size/)).toBeInTheDocument();
   expect(await expanded.findByRole("button", { name: "Send question" })).toBeInTheDocument();
+});
+
+test("an opt-out in another tab stops AI and only this tab can switch it back on", () => {
+  const { transport, attempts } = controlledTransport();
+  renderChat("/", { transport });
+  const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
+  submit(inline, "Which evidence supports his fit for an embedded role?");
+  act(() => {
+    window.dispatchEvent(new StorageEvent("storage", { key: "resume-local-only", newValue: "true" }));
+    window.dispatchEvent(new StorageEvent("storage", { key: "resume-local-only", newValue: null }));
+  });
+  expect(attempts[0].signal.aborted).toBe(true);
+  expect(privacy(inline)).toBeChecked();
+  submit(inline, "Compare his research and professional experience");
+  expect(transport.mock.calls[1][2].mode).toBe("local");
 });

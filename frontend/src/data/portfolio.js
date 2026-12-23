@@ -215,10 +215,10 @@ export const projects = [
     summary: "A question-answering interface for exploring professional experience and projects.",
     tags: ["Python", "Gradio", "OpenAI API", "Grounding"],
     question: "How can visitors ask specific questions about a résumé while keeping unsupported answers explicit?",
-    approach: "The original Gradio prototype answered questions using résumé material. The current website offers opt-in streamed OpenAI answers from a public-only knowledge snapshot through a Vercel proxy and a Python FastAPI service on Hugging Face, with a browser-local guide as fallback.",
+    approach: "The original Gradio prototype answered questions using résumé material. The browser answers common questions from this portfolio. By default, more complex questions and follow-ups go to OpenAI through a Vercel proxy and a Python FastAPI service on Hugging Face. Visitors can choose local answers only under Privacy.",
     contribution: "I built the original independent Python and Gradio chatbot and integrated the OpenAI API. The current integration uses an authenticated FastAPI endpoint in a Docker Space.",
     next: "Evaluate answers against approved public profile facts in English and German, including questions that cannot be answered.",
-    evidence: "The external AI mode and local guide are both available on this website. The AI service uses only the approved public portfolio snapshot and has no notification or contact-collection tools. No accuracy benchmark is claimed.",
+    evidence: "The local guide also provides a fallback when AI is unavailable. The AI service uses only the approved public portfolio snapshot and has no notification or contact-collection tools. No accuracy benchmark is claimed.",
   },
   {
     id: "esp32-dashboard",
