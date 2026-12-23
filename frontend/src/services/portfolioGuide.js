@@ -1,4 +1,4 @@
-import { education, experience, interests, languages, profile, projects, skills } from "../data/portfolio";
+import { additionalProjects, education, experience, interests, languages, profile, professionalTools, projects, publications, skills } from "../data/portfolio";
 
 const words = (text) =>
   text
@@ -86,6 +86,24 @@ export function answerPortfolioQuestion(question, projectId = null) {
       text: "Those details are not part of this public portfolio. Please contact Ammar for information he can share.",
       sources: [source("Contact Ammar", "/contact")],
     };
+  if (/publication|publikationen|papers?|veröffentlichungen|veroeffentlichungen/.test(q)) {
+    return {
+      text: publications.join("\n\n"),
+      sources: [source("Research & publications", "/about#publications")],
+    };
+  }
+  const extra = additionalProjects.find(p =>
+    q.includes(p.title.toLowerCase()) ||
+    (p.title === "Visual SLAM" && /\bslam\b/.test(q)) ||
+    (p.title === "Mobile robot path planning" && /path planning|pathfinding|pfadplanung|genetic algorithm/.test(q)) ||
+    (p.title === "Satellite signal modelling" && /satellite|satellit/.test(q)) ||
+    (p.title === "Autonomous quadcopter" && /quadcopter|quadrokopter/.test(q)) ||
+    (p.title === "Bluetooth vehicle controller" && /bluetooth.*vehicle|bluetooth.*fahrzeug/.test(q))
+  );
+  if (extra) return {
+    text: `${extra.title} · ${extra.date} · ${extra.context}\n\n${extra.detail}`,
+    sources: [source("Additional engineering projects", "/about#additional-projects")],
+  };
   if (
     project &&
     /result|benchmark|accurac|evidence|limitation|source code|github|report|paper|dataset/.test(
@@ -154,7 +172,7 @@ export function answerPortfolioQuestion(question, projectId = null) {
     /skill|python|react|flask|linux|program|typescript|c\+\+|tech stack|jenkins|docker|ci\/cd/.test(q)
   )
     return {
-      text: skills.map((group) => `${group.area}: ${group.tools.join(", ")}`).join("\n\n") + "\n\nSee individual projects for context; not every tool was used on every project.",
+      text: `Professional tools: ${professionalTools.join(", ")}.\n\n` + skills.map((group) => `${group.area}: ${group.tools.join(", ")}`).join("\n\n") + "\n\nSee individual projects for context; not every tool was used on every project.",
       sources: [
         source("Technical background", "/about#skills"),
         source("Explore projects", "/projects"),

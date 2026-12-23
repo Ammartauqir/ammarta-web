@@ -1,17 +1,9 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { education, experience, languages, profile, skills } from "../data/portfolio";
+import { additionalProjects, education, experience, languages, profile, professionalTools, publications, skills } from "../data/portfolio";
 import portrait from "../assets/AmmarTauqir_crop1.jpg";
 import Icon from "./Icon";
 import Reveal from "./Reveal";
-
-const publications = [
-  "A. Tauqir, B. Wang (2021). LiDAR Semantic Segmentation Cross-Dataset Learning and Evaluation. Manuscript submitted to ICRA 2022; publication status not confirmed.",
-  "Huang, Y., Wu, Ammar T., et al. (2020). Perception vs. Reality. IPSN 2020.",
-  "Shakeel-ur-Rehman, Tauqir, M. A., et al. (2017). Performance Analysis in Satellite-Earth Systems. IJCSNS.",
-  "Ullah, A., Tauqir, M. A., et al. (2016). Motion Planning Techniques. ICOSST 2016.",
-  "Khan, M. K., Tauqir, A., et al. Surveillance Quadcopter Design. Journal of Quality and Technology Management.",
-];
 
 export default function AboutPage() {
   return (
@@ -109,6 +101,7 @@ export default function AboutPage() {
             </section>
             <section id="skills">
               <h2>Technical background</h2>
+              <p>Professional tools: {professionalTools.join(", ")}.</p>
               <div className="skill-groups">
                 {skills.map((group) => (
                   <div key={group.area}>
@@ -134,6 +127,16 @@ export default function AboutPage() {
                 LiDAR-Punktwolken und kamerabasierter Lokalisierung.
                 Deutsch: B1-Zertifikat.
               </p>
+            </section>
+            <section id="additional-projects">
+              <h2>Additional engineering & research projects</h2>
+              {additionalProjects.map((item) => (
+                <div className="education-entry" key={item.title}>
+                  <span className="small-label">{item.date} · {item.context}</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.detail}</p>
+                </div>
+              ))}
             </section>
             <section id="publications">
               <h2>Research & publications</h2>

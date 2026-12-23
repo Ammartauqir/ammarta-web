@@ -178,6 +178,9 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
                   ))}
                 </div>
               )}
+              {message.status === "complete" && message.answerMode === "ai" && message.sources.length === 0 && (
+                <div className="resume-answer-mode">No portfolio source cited · verify independently.</div>
+              )}
               {["error", "stopped"].includes(message.status) && (
                 <div className="resume-response-recovery">
                   <span>{message.status === "stopped" ? "Response stopped." : message.error}</span>

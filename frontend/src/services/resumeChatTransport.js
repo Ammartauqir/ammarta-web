@@ -46,7 +46,9 @@ const sourceMap = {
   education: { label: "Education", to: "/about#education" },
   skills: { label: "Skills", to: "/about#skills" },
   languages: { label: "Languages", to: "/about#languages" },
-  research: { label: "Research interests", to: "/about#publications" },
+  research: { label: "Research interests", to: "/research" },
+  publications: { label: "Research & publications", to: "/about#publications" },
+  "additional-projects": { label: "Additional engineering projects", to: "/about#additional-projects" },
   contact: { label: "Contact Ammar", to: "/contact" },
   ...Object.fromEntries(projects.map((p) => [`project-${p.id}`, { label: p.name, to: `/projects/${p.id}` }])),
 };
