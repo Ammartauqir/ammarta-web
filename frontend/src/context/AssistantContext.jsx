@@ -70,7 +70,7 @@ export function AssistantProvider({
       try {
         const result = await transport(message.question, message.projectId, {
           signal: request.controller.signal,
-          mode: message.mode, history: message.history,
+          mode: message.mode, history: message.history, localHistory: message.localHistory,
           onMode: (answerMode) => {
             if (activeRequest.current === request) updateMessage(message.id, { answerMode });
           },
@@ -105,8 +105,9 @@ export function AssistantProvider({
         { role: "user", content: m.question },
         { role: "assistant", content: m.text.slice(0, 1800) },
       ]) : [];
+    const localHistory = messages.filter(m => m.status === "complete" && m.answerMode !== "ai").slice(-3).map(m => m.question);
     const message = {
-      mode, answerMode: mode, history,
+      mode, answerMode: mode, history, localHistory,
       id: ++nextId.current, question: cleaned, projectId, text: "", sources: [], status: "loading", error: null,
     };
     setMessages((prev) => [...prev, message].slice(-12));
