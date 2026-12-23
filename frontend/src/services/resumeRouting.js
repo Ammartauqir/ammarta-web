@@ -38,7 +38,7 @@ function simpleTopic(q) {
   return project?.name || facts.find(([, match]) => match.test(subject) || match.test(q) || match.test(field))?.[0];
 }
 
-const followUp = /^(?:and|also|what about|how about|which projects|what (?:else|was his contribution|were the limitations)|tell me more|more details|examples|any examples|how (?:did he|so)|why|und|welche projekte|mehr|beispiele|warum)\b|\b(?:that|those|these|it|dazu|dabei|diese|davon)\b/;
+const followUp = /^(?:and|also|what about|how about|which projects|what (?:else|was his contribution|were the limitations)|tell me more|more details|examples|any examples|how (?:did he|so)|why|und|welche projekte|mehr|beispiele|warum|war(?:en)? das)\b|\b(?:that|those|these|it|dazu|dabei|dafür|diese[rmns]?|davon|genannten projekten?)\b/;
 
 // The optional hint is always a fixed public portfolio label. Never copy a
 // local visitor's wording or a local response into a request or AI history.

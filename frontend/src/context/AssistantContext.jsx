@@ -67,7 +67,7 @@ export function AssistantProvider({
       try {
         const result = await transport(message.requestQuestion || message.question, message.projectId, {
           signal: request.controller.signal,
-          mode: message.mode, history: message.history, localHistory: message.localHistory,
+          mode: message.mode, history: message.history, localHistory: message.localHistory, localOnly,
           originalQuestion: message.question,
           onMode: (answerMode) => {
             if (activeRequest.current === request) updateMessage(message.id, { answerMode });
@@ -92,7 +92,7 @@ export function AssistantProvider({
       }
     })();
     return true;
-  }, [release, responseTimeoutMs, transport, updateMessage]);
+  }, [localOnly, release, responseTimeoutMs, transport, updateMessage]);
 
   const ask = useCallback((text, projectId = null) => {
     const cleaned = text.trim().slice(0, 600);

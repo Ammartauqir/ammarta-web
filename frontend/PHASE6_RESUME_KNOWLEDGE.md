@@ -73,5 +73,21 @@ storage is blocked. Clear chat erases the visible conversation and preserves
 the preference. Automatic mode can increase provider usage. The backend limits
 still apply. Use the existing server flag to disable AI.
 
-The matching bot snapshot refreshes the assistant case study only. Deploy the
-website first, then sync the reviewed snapshot. No model or secret change is needed.
+## German follow-ups and privacy help
+
+The guide answers common questions about chat privacy, storage and opting out
+in English and German in both modes. It checks the current local-only preference.
+Offers to leave contact details receive a link to the contact page. These local
+answers do not set a reusable topic or trigger the availability check.
+
+For a German follow-up such as “Welche dieser Projekte waren akademisch?”
+after a local robotics answer, the assistant can attach the fixed public topic
+“robotics”. When a previous AI question already carries that label, the bot
+can recover the project evidence from the existing conversation context.
+The public snapshot and the request format are unchanged.
+
+To check a release, try “Can I share my phone number here?” and “Wie kann ich
+meine Fragen nur lokal stellen?” in the inline and expanded chat. Check that
+neither sends a request to the chat API. Turn on **Local answers only** and
+repeat the questions. The response about routing should acknowledge the
+active preference. Restore the original preference after testing.

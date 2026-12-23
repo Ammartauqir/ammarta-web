@@ -254,6 +254,27 @@ test("automatic chat sends no simple questions and attaches only public topic la
   } finally { api.restore(); }
 });
 
+test("privacy answers reflect the current preference and never contact the chat API", async () => {
+  const api = mockAssistantApi();
+  try {
+    renderChat("/", { transport: undefined });
+    const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
+    submit(inline, "How does the portfolio assistant decide which questions go to OpenAI, and how can a visitor keep all questions local?");
+    await inline.findByRole("link", { name: "Portfolio assistant" });
+    expect(inline.getByRole("log")).toHaveTextContent("select Privacy → Local answers only");
+    fireEvent.click(inline.getByRole("button", { name: "Expand resume assistant" }));
+    const expanded = within(screen.getByRole("dialog"));
+    fireEvent.click(privacy(expanded));
+    submit(expanded, "Bleiben meine Fragen lokal?");
+    await expanded.findByRole("button", { name: "Send question" });
+    expect(expanded.getByRole("log")).toHaveTextContent("„Local answers only“ ist unter „Privacy“ aktiviert");
+    submit(expanded, "Can I share my phone number here?");
+    await expanded.findByRole("link", { name: "Contact Ammar" });
+    expect(expanded.getByRole("log")).toHaveTextContent("does not forward contact details");
+    expect(global.fetch).not.toHaveBeenCalled();
+  } finally { api.restore(); localStorage.clear(); }
+});
+
 test("local-only survives minimize, clear and reload, excludes prior chat when switching back", async () => {
   const api = mockAssistantApi();
   try {

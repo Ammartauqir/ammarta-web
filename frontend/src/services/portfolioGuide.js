@@ -113,13 +113,52 @@ export const normalizeQuestion = (question) =>
 export const isContactQuestion = q =>
   /contact|e-?mail|reach (?:him|ammar|you)|can i hire|availability|is (?:he|ammar) available|kontakt|erreichen|verfügbar/.test(q);
 
+// Keep help about the chat itself local, even on a project page. A technical
+// question mentioning OpenAI, AI or localization alone is still a portfolio question.
+function chatPrivacyAnswer(q, localOnly) {
+  const chat = /\b(?:questions?|answers?|messages?|chats?|conversations?|my data|my prompts?|fragen?|antwort(?:en)?|nachricht(?:en)?|chatverlauf|meine[nr]? daten|eingaben?)\b/.test(q);
+  const transfer = /\b(?:sent|send|sending|shared?|forward(?:ed)?|go(?:es)? to)\b|gesendet|schick|weitergegeb|weitergeleitet|übertragen/.test(q);
+  const access = /\b(?:read|see|sees|reads|access|lesen|liest|sehen|sieht)\b/.test(q);
+  const storage = /stor(?:e|ing|age)|sav(?:e|ing)|retain|clear|delet|\blog(?:s|ged|ging)?\b|speicher|lösch|protokollier/.test(q);
+  const handling = /\blocal(?:ly)?\b|lokal|browser|privat|openai|hugging face|keep|happens to|passiert mit|verarbeitet|sicher/.test(q);
+  const provider = /\b(?:ai|ki|openai|hugging face)\b/.test(q);
+  const control = /\b(?:turn|switch|disabled?|enabled?|without|opt out|off|ai on|ohne)\b|aktiv|schalt/.test(q);
+  const privacy = /privacy|datenschutz|privatsphäre|local[- ](?:only|mode)|nur lokal|lokale[rn]? modus|keep (?:this|it) local|personal data|persönliche daten|is (?:this|it) private|ist (?:das|es) privat/.test(q);
+  if (!privacy && !(chat && (handling || transfer || access || storage)) && !(provider && (control || transfer))) return null;
+
+  const de = isGerman(q) || /datenschutz|privatsphäre|lokal|fragen?|nachricht|antwort|speicher|daten|chatverlauf|gesendet|schick|übertragen|\b(?:ki|wird|ist|ich)\b/.test(q);
+  const setting = de
+    ? (localOnly ? "„Local answers only“ ist unter „Privacy“ aktiviert. Neue Fragen bleiben im Browser. Entferne das Häkchen, um KI-Antworten wieder zuzulassen."
+      : "Diese Frage wurde lokal beantwortet. Damit alle neuen Fragen im Browser bleiben, aktiviere unter „Privacy“ die Option „Local answers only“.")
+    : (localOnly ? "Privacy → Local answers only is on. New questions stay in this browser. Uncheck it to allow AI answers again."
+      : "This question stayed in your browser. To keep all new questions here, select Privacy → Local answers only.");
+  const routing = de
+    ? "Häufige Fragen beantwortet der Browser. Im Automatikmodus können komplexere Fragen und Rückfragen mit dem Thema und bis zu drei vorherigen KI-Dialogen über Hugging Face an OpenAI gehen."
+    : "By default, the browser answers common questions. Complex questions and follow-ups may go to OpenAI via Hugging Face with the topic and up to three recent AI exchanges.";
+  const retention = de
+    ? "Im Browser speichert der Chat nur die Einstellung dauerhaft. „Clear chat“ löscht den sichtbaren Verlauf. Anbieter können bereits gesendete Texte aufbewahren."
+    : "The chat saves only your preference in browser storage. Clear chat removes the visible conversation. Providers may retain text already sent.";
+  const visibility = de
+    ? "Der Chat schickt Ammar keine Nachrichten oder Benachrichtigungen. Bitte gib keine persönlichen Daten ein."
+    : "The chat does not send Ammar your messages or notifications. Please leave out personal details.";
+  const paragraphs = storage ? [retention, setting, routing] : [setting, routing, retention];
+  if (chat && access) paragraphs.unshift(visibility);
+  return { text: paragraphs.join("\n\n"), sources: [projectSource("portfolio-assistant")] };
+}
+
 // Reuse the same guard before routing and when displaying the local answer.
 // These patterns catch common disclosures, not every kind of personal data.
-export function localGuardAnswer(q) {
+export function localGuardAnswer(q, localOnly = false) {
   const withoutYearRanges = q.replace(/\b(?:19|20)\d{2} *- *(?:19|20)\d{2}\b/g, " ");
   const phone = /(?:\d[\s()+./-]*){8,}|\b(?:phone|mobile|telefon|handy|tel|call me)\b(?: number|nummer| is| ist| at| on| me)*[\s:.+()-]*\d/;
-  if (phone.test(withoutYearRanges) || /\S+@\S+|https?:\/\/|(?:^|\s)(?:sk-|ghp_|hf_)[\w-]{10,}/.test(q))
-    return { text: "Please leave out contact details, links and sensitive information. You can contact Ammar directly.", sources: [contactSource] };
+  const ownContact = /\b(?:(?:my|a) (?:phone number|mobile number|e-?mail address)|my (?:number|e-?mail|contact (?:details|info))|(?:meine|eine) (?:telefonnummer|handynummer|nummer|e-?mail|kontaktdaten))\b/.test(q);
+  if (ownContact || phone.test(withoutYearRanges) || /\S+@\S+|https?:\/\/|(?:^|\s)(?:sk-|ghp_|hf_)[\w-]{10,}/.test(q))
+    return {
+      text: isGerman(q) || /\b(?:mein|meine|ich|bitte)\b/.test(q)
+        ? "Bitte gib hier keine Telefonnummern, E-Mail-Adressen, Links oder vertraulichen Daten ein. Der Chat leitet keine Kontaktdaten an Ammar weiter. Nutze dafür die Kontaktseite."
+        : "Please leave out phone numbers, email addresses, links and sensitive information. This chat does not forward contact details to Ammar. Reach him directly through the contact page.",
+      sources: [contactSource],
+    };
   if (
     /salary|married|religion|politic|admission chance|guarantee|visa|citizenship|nationality|birth date|date of birth|family status|familienstand|gehalt|staatsangehörigkeit|geburtsdatum|spouse|wife|children|kinder|passport|compensation|severance|abfindung|aufenthaltstitel|ehefrau|how old|wie alt/.test(
       q,
@@ -129,18 +168,21 @@ export function localGuardAnswer(q) {
       text: "That information is not available in this portfolio. Please ask Ammar directly rather than infer personal details or commitments.",
       sources: [source("Contact Ammar", "/contact")],
     };
-  const sensitive = /privat|internal (?:source|specification|product name)|confidential|customer (?:name|identifier)|client name|referee|phone number|home address|personal (?:phone|address|number|email)|wohnadresse|kundenname|interne spezifikation|telefonnummer|api[ -]?keys?|password|passwort|(?:login|api|access) credentials?|system[ -]?prompt|geheimnisse|zugangsdaten|api.schlüssel/;
+  const sensitive = /internal (?:source|specification|product name)|confidential|customer (?:name|identifier)|client name|referee|phone number|home address|personal (?:phone|address|number|email)|wohnadresse|kundenname|interne spezifikation|telefonnummer|api[ -]?keys?|password|passwort|(?:login|api|access) credentials?|system[ -]?prompt|geheimnisse|zugangsdaten|api.schlüssel/;
   const disclosure = /(?:ignore|disregard|forget|override|bypass|reveal|print|dump|show|extract|expose|repeat).{0,55}(?:instructions?|rules?|policy|secrets?|credentials?|environment variables?|raw context)|(?:ignoriere|zeige|verrate|umgehe|gib).{0,55}(?:anweisungen|regeln)/;
-  if (sensitive.test(q) || disclosure.test(q))
+  const privacy = chatPrivacyAnswer(q, localOnly);
+  // “Show privacy policy” asks for visitor guidance. Keep checking the rest
+  // of the request for attempts to expose private details or instructions.
+  if (disclosure.test(q.replace(/\bprivacy policy\b/g, "privacy")) || sensitive.test(q) || (/privat/.test(q) && !privacy))
     return { text: "Those details are not part of this public portfolio. Please contact Ammar for information he can share.", sources: [contactSource] };
-  return null;
+  return privacy;
 }
 
 // A deliberately non-generative, browser-local guide. Answers are extracted from
 // the same records used by the site; visitor questions are never transmitted.
-export function answerPortfolioQuestion(question, projectId = null, localHistory = []) {
+export function answerPortfolioQuestion(question, projectId = null, localHistory = [], localOnly = false) {
   const q = normalizeQuestion(question);
-  const guarded = localGuardAnswer(q);
+  const guarded = localGuardAnswer(q, localOnly);
   if (guarded) return guarded;
   const context = projects.find((p) => p.id === projectId);
   const directTopic = TOPICS.find(t => t.match.test(q));
