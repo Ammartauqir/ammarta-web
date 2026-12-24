@@ -1,5 +1,6 @@
 import { projects } from "../data/portfolio";
 import { answerPortfolioQuestion } from "./portfolioGuide";
+import { cvSource } from "./cvUpdates";
 
 function delay(ms, signal) {
   return new Promise((resolve, reject) => {
@@ -23,9 +24,9 @@ function delay(ms, signal) {
  * The remote adapter uses this same delta/abort/source contract.
  * No prompts or portfolio data are sent over a network.
  */
-export async function streamPortfolioAnswer(question, projectId, { signal, onDelta, localHistory = [], localOnly }) {
+export async function streamPortfolioAnswer(question, projectId, { signal, onDelta, localHistory = [], localOnly, updates }) {
   await delay(30, signal);
-  const answer = answerPortfolioQuestion(question, projectId, localHistory, localOnly);
+  const answer = answerPortfolioQuestion(question, projectId, localHistory, localOnly, updates);
   if (typeof answer?.text !== "string" || !answer.text.trim() || !Array.isArray(answer.sources)) {
     throw new Error("Missing portfolio guide answer");
   }
@@ -41,6 +42,7 @@ export async function streamPortfolioAnswer(question, projectId, { signal, onDel
 
 // Only these public source identifiers can become clickable links.
 const sourceMap = {
+  "cv-updates": cvSource,
   about: { label: "About Ammar", to: "/about" },
   experience: { label: "Experience", to: "/about#experience" },
   education: { label: "Education", to: "/about#education" },

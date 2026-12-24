@@ -13,6 +13,30 @@ unconfirmed. Tool lists distinguish professional tools from older CV-listed
 exposure. Additional projects are contextualized as professional, academic or
 independent work rather than new evidence of commercial deployment.
 
+## Approved CV updates (Phase 6.5)
+
+The existing portfolio remains the baseline. A separate public feed lets
+the assistant use approved CV updates before the portfolio pages change.
+Deploy the matching chatbot runtime and this integration once. Future approved
+updates require no frontend build, content edit or new Vercel secret.
+
+On app startup the browser requests `GET /api/resume-updates` in both modes.
+This request is independent of visitor questions. It sends no chat messages,
+history or cookies. The server fetches a fixed public JSON file from the Space.
+Invalid or unavailable data leaves the bundled guide in place. Local-only
+mode continues to keep questions on the device. Refresh existing tabs after
+the Space sync completes and the 60-second cache expires.
+
+The local guide and AI share the `cv-updates` citation, which opens a read-only
+view of the approved entries at `/api/resume-updates?view=public`. That view is
+public even when the main portfolio has no page about the new fact. No update
+writes to `src/data/portfolio.js`. Keep the separate baseline release process
+below for changes to portfolio pages and their exported facts.
+
+Run `node --test tests/*.test.cjs`, `CI=true npm test -- --watchAll=false --runInBand`
+and `CI=true npm run build` from the frontend directory. Verify English and
+German questions, the source link, local privacy and the empty-feed fallback.
+
 ## Maintain the snapshot
 
 1. Edit and owner-review the public records in `src/data/portfolio.js`.

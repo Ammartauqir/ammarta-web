@@ -1,4 +1,5 @@
 import { additionalProjects, education, experience, interests, languages, profile, professionalTools, projects, publications, skills } from "../data/portfolio";
+import { cvAnswer } from "./cvUpdates";
 
 const words = (text) =>
   text
@@ -178,12 +179,23 @@ export function localGuardAnswer(q, localOnly = false) {
   return privacy;
 }
 
-// A deliberately non-generative, browser-local guide. Answers are extracted from
-// the same records used by the site; visitor questions are never transmitted.
-export function answerPortfolioQuestion(question, projectId = null, localHistory = [], localOnly = false) {
+// Both sources are already in memory. Private and contact questions always
+// take precedence, even if they happen to contain a matching project name.
+export function answerPortfolioQuestion(question, projectId = null, localHistory = [], localOnly = false, updates = []) {
   const q = normalizeQuestion(question);
   const guarded = localGuardAnswer(q, localOnly);
   if (guarded) return guarded;
+  const fresh = !isContactQuestion(q) && cvAnswer(q, updates, isGerman(q));
+  if (!fresh) return bundledAnswer(q, projectId, localHistory);
+  if (!fresh.portfolioTopic) return { text: fresh.text, sources: fresh.sources };
+  const prior = bundledAnswer(fresh.portfolioTopic, null, []);
+  return {
+    text: fresh.text + "\n\nFrom the portfolio\n" + prior.text,
+    sources: [...fresh.sources, ...prior.sources],
+  };
+}
+
+function bundledAnswer(q, projectId, localHistory) {
   const context = projects.find((p) => p.id === projectId);
   const directTopic = TOPICS.find(t => t.match.test(q));
   const namedProject = findNamedProject(q);
