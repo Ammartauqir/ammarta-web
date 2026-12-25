@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useId, useLayoutEffect } from "reac
 import { Link } from "react-router-dom";
 import { useAssistant } from "../context/AssistantContext";
 import { projects } from "../data/portfolio";
+import { cvSource } from "../services/cvUpdates";
 import Icon from "./Icon";
 
 const generalSuggestions = [
@@ -219,7 +220,11 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
               )}
               {message.status === "complete" && message.sources.length > 0 && (
                 <div className="answer-sources">
-                  {message.sources.map((s) => (
+                  {message.sources.map((s) => s.to === cvSource.to ? (
+                    <a key={s.to} href={cvSource.to} target="_blank" rel="noopener noreferrer">
+                      {s.label}<Icon name="diagonal" size={13} />
+                    </a>
+                  ) : (
                     <Link key={s.to} to={s.to} onClick={expanded ? closeAssistant : undefined}>
                       {s.label}<Icon name="diagonal" size={13} />
                     </Link>

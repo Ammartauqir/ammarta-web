@@ -219,12 +219,16 @@ test("a silent transport times out, aborts, and offers retry; clear chat cancels
   }
 });
 
-function mockAssistantApi() {
+function mockAssistantApi(entries = []) {
   const { TextEncoder, TextDecoder } = require("util");
   global.TextDecoder = TextDecoder;
   const previous = global.fetch;
   const calls = [];
-  global.fetch = jest.fn(async (_, options) => {
+  global.fetch = jest.fn(async (url, options) => {
+    if (url === "/api/resume-updates") return {
+      ok: true, headers: { get: () => "application/json; charset=utf-8" },
+      json: async () => ({ schemaVersion: 1, entries }),
+    };
     if (!options.method) return { ok: true, json: async () => ({ enabled: true }) };
     calls.push(JSON.parse(options.body));
     const data = new TextEncoder().encode('{"type":"delta","text":"Public factual answer."}\n{"type":"done","sources":["experience"]}\n');
@@ -238,6 +242,15 @@ function mockAssistantApi() {
     };
   });
   return { calls, restore: () => { global.fetch = previous; } };
+}
+
+function expectPublicUpdatesOnly() {
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+  expect(global.fetch).toHaveBeenCalledWith("/api/resume-updates", {
+    signal: expect.any(AbortSignal), credentials: "omit", mode: "same-origin",
+    referrerPolicy: "no-referrer", redirect: "error", cache: "no-store",
+  });
+  global.fetch.mockClear();
 }
 
 function submit(chat, question) {
@@ -254,6 +267,7 @@ test("automatic chat sends no simple questions and attaches only public topic la
   const api = mockAssistantApi();
   try {
     renderChat("/", { transport: undefined });
+    expectPublicUpdatesOnly();
     const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
     expect(inline.queryByRole("button", { name: /Use AI|AI mode/ })).not.toBeInTheDocument();
     expect(inline.getByRole("textbox")).toHaveAccessibleDescription(/OpenAI via Hugging Face/);
@@ -280,6 +294,7 @@ test("privacy answers reflect the current preference and never contact the chat 
   const api = mockAssistantApi();
   try {
     renderChat("/", { transport: undefined });
+    expectPublicUpdatesOnly();
     const inline = within(screen.getByRole("region", { name: "Resume assistant" }));
     submit(inline, "How does the portfolio assistant decide which questions go to OpenAI, and how can a visitor keep all questions local?");
     await inline.findByRole("link", { name: "Portfolio assistant" });
@@ -294,6 +309,24 @@ test("privacy answers reflect the current preference and never contact the chat 
     await expanded.findByRole("link", { name: "Contact Ammar" });
     expect(expanded.getByRole("log")).toHaveTextContent("does not forward contact details");
     expect(global.fetch).not.toHaveBeenCalled();
+  } finally { api.restore(); localStorage.clear(); }
+});
+
+test("local-only reads approved facts in memory and links to their public evidence without sending a question", async () => {
+  const api = mockAssistantApi([{ kind: "certificate", en: "Sample certificate", de: "Beispielnachweis" }]);
+  try {
+    localStorage.setItem("resume-local-only", "true");
+    renderChat("/", { transport: undefined });
+    expectPublicUpdatesOnly();
+    const inline = within(await screen.findByRole("region", { name: "Resume assistant" }));
+    submit(inline, "Welche Zertifikate hat er?");
+    const source = await inline.findByRole("link", { name: "Approved CV updates" });
+    expect(inline.getByRole("log")).toHaveTextContent("Beispielnachweis");
+    expect(source).toHaveAttribute("href", "/api/resume-updates?view=public");
+    expect(source).toHaveAttribute("target", "_blank");
+    expect(source).toHaveAttribute("rel", "noopener noreferrer");
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(JSON.stringify(localStorage)).not.toContain("Beispielnachweis");
   } finally { api.restore(); localStorage.clear(); }
 });
 

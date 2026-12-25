@@ -1,5 +1,6 @@
 import { projects } from "../data/portfolio";
 import { isContactQuestion, localGuardAnswer, normalizeQuestion } from "./portfolioGuide";
+import { updateTopic } from "./cvUpdates";
 
 // Only match whole, predictable requests. A keyword like "robotics" inside a
 // job description or comparison is insufficient for a local answer.
@@ -42,7 +43,7 @@ const followUp = /^(?:and|also|what about|how about|which projects|what (?:else|
 
 // The optional hint is always a fixed public portfolio label. Never copy a
 // local visitor's wording or a local response into a request or AI history.
-export function routeResumeQuestion(question, projectId, previous, localOnly) {
+export function routeResumeQuestion(question, projectId, previous, localOnly, updates = []) {
   const q = normalizeQuestion(question).replace(/[?!. ]+$/, "").replace(/’/g, "'");
   if (localOnly || localGuardAnswer(q) || isContactQuestion(q) ||
       /^(?:hi|hello|hey|help|hallo|guten tag|hilfe)$/.test(q)) {
@@ -51,7 +52,7 @@ export function routeResumeQuestion(question, projectId, previous, localOnly) {
   if (projectId && /^(?:explain this project|what was his contribution|show evidence and limitations)$/.test(q)) {
     return { mode: "local", publicTopic: projects.find(p => p.id === projectId)?.name };
   }
-  const topic = simpleTopic(q);
+  const topic = simpleTopic(q) || updateTopic(q, updates);
   if (topic) return { mode: "local", publicTopic: topic };
 
   const hint = !projectId && previous?.publicTopic && followUp.test(q)

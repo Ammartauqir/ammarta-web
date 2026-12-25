@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { streamResumeAnswer } from "../services/resumeChatTransport";
+import { fetchCvUpdates } from "../services/cvUpdates";
 import { recentAiHistory, routeResumeQuestion } from "../services/resumeRouting";
 
 const LOCAL_ONLY_KEY = "resume-local-only";
@@ -28,6 +29,21 @@ export function AssistantProvider({
   const [lastActivityId, setLastActivityId] = useState(null);
   const nextId = useRef(0);
   const activeRequest = useRef(null);
+  const updates = useRef([]);
+
+  useEffect(() => {
+    const request = new AbortController();
+    const deadline = setTimeout(() => request.abort(), 7000);
+    fetchCvUpdates(request.signal).then(entries => {
+      if (request.signal.aborted) return;
+      clearTimeout(deadline);
+      updates.current = entries;
+    });
+    return () => {
+      clearTimeout(deadline);
+      request.abort();
+    };
+  }, []);
 
   const openAssistant = useCallback(
     (projectId = null) => setState({ open: true, projectId }),
@@ -68,6 +84,7 @@ export function AssistantProvider({
         const result = await transport(message.requestQuestion || message.question, message.projectId, {
           signal: request.controller.signal,
           mode: message.mode, history: message.history, localHistory: message.localHistory, localOnly,
+          updates: updates.current,
           originalQuestion: message.question,
           onMode: (answerMode) => {
             if (activeRequest.current === request) updateMessage(message.id, { answerMode });
@@ -100,7 +117,7 @@ export function AssistantProvider({
     const recent = messages.filter(m => m.id > privacyBoundary.current);
     const previous = recent[recent.length - 1];
     const route = routeResumeQuestion(cleaned, projectId,
-      previous?.status === "complete" ? previous : null, localOnly);
+      previous?.status === "complete" ? previous : null, localOnly, updates.current);
     const history = route.mode === "ai" ? recentAiHistory(recent) : [];
     const localHistory = recent.filter(m => m.status === "complete" && m.answerMode !== "ai")
       .slice(-3).map(m => m.question);

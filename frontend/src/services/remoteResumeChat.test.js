@@ -10,12 +10,12 @@ function reader(parts) {
 }
 
 test("decodes split UTF-8/NDJSON and allowlists source links", async () => {
-  const data = encode('{"type":"delta","text":"Grüße"}\n{"type":"done","sources":["experience","project-developer-tools","__proto__","https://evil.invalid"]}\n');
+  const data = encode('{"type":"delta","text":"Grüße"}\n{"type":"done","sources":["experience","project-developer-tools","cv-updates","__proto__","https://evil.invalid"]}\n');
   const r = reader([...data].map((byte) => Uint8Array.of(byte)));
   const onDelta = jest.fn();
   const result = await readResumeStream(r, onDelta);
   expect(onDelta).toHaveBeenCalledWith("Grüße");
-  expect(result.sources.map(s => s.to)).toEqual(["/about#experience", "/projects/developer-tools"]);
+  expect(result.sources.map(s => s.to)).toEqual(["/about#experience", "/projects/developer-tools", "/api/resume-updates?view=public"]);
   expect(r.cancel).toHaveBeenCalled();
 });
 
