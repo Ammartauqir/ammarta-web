@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { streamResumeAnswer } from "../services/resumeChatTransport";
 import { fetchCvUpdates } from "../services/cvUpdates";
 import { looksLikeJob } from "../services/jobMatch";
+import { recruiterRequest } from "../services/recruiterResources";
 import { recentAiHistory, routeResumeQuestion } from "../services/resumeRouting";
 
 const LOCAL_ONLY_KEY = "resume-local-only";
@@ -26,6 +27,7 @@ export function AssistantProvider({
   // The comparison has its own in-memory draft, separate from every chat
   // message, retry, public topic hint and provider history.
   const [job, setJob] = useState(null);
+  const [panel, setPanel] = useState(null);
   const [starterSet, setStarterSet] = useState(0);
   const [messages, setMessages] = useState([]);
   const [activeId, setActiveId] = useState(null);
@@ -52,7 +54,10 @@ export function AssistantProvider({
 
   const openAssistant = useCallback(
     (projectId = null) => {
-      if (projectId) setJob(null);
+      if (projectId) {
+        setJob(null);
+        setPanel(null);
+      }
       setState({ open: true, projectId });
     },
     [],
@@ -120,7 +125,7 @@ export function AssistantProvider({
   }, [localOnly, release, responseTimeoutMs, transport, updateMessage, updates]);
 
   const ask = useCallback((text, projectId = null, keepDraft = false) => {
-    if (job || activeRequest.current) return;
+    if (job || panel || activeRequest.current) return;
     if (text.length > 600 || looksLikeJob(text)) {
       setJob({ draft: text });
       setQuestion("");
@@ -128,6 +133,12 @@ export function AssistantProvider({
     }
     const cleaned = text.trim().slice(0, 600);
     if (!cleaned) return;
+    const request = recruiterRequest(cleaned);
+    if (request) {
+      setPanel({ ...request, projectId });
+      if (!keepDraft) setQuestion("");
+      return;
+    }
     const recent = messages.filter(m => m.id > privacyBoundary.current);
     const previous = recent[recent.length - 1];
     const route = routeResumeQuestion(cleaned, projectId,
@@ -142,7 +153,7 @@ export function AssistantProvider({
     setMessages((prev) => [...prev, message].slice(-12));
     if (!keepDraft) setQuestion("");
     start(message);
-  }, [start, localOnly, messages, updates, job]);
+  }, [start, localOnly, messages, updates, job, panel]);
 
   const stop = useCallback(() => {
     const request = activeRequest.current;
@@ -190,6 +201,7 @@ export function AssistantProvider({
     setMessages([]);
     setQuestion("");
     setJob(null);
+    setPanel(null);
     setStarterSet(0);
     setLastActivityId(null);
   }, [release]);
@@ -207,7 +219,8 @@ export function AssistantProvider({
   return (
     <AssistantContext.Provider value={{
       ...state, question, setQuestion, messages, ask, clearChat, openAssistant, closeAssistant,
-      job, setJob, starterSet, setStarterSet, updates,
+      job, setJob, panel, setPanel, starterSet, setStarterSet, updates,
+      toggleEvidence: (id, cardsOpen) => updateMessage(id, { cardsOpen }),
       promptHistory: messages.filter(m => m.id > privacyBoundary.current),
       isResponding: activeId !== null, lastActivityId, stop, retry, localOnly, changePrivacy,
     }}>

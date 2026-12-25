@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { additionalProjects, education, experience, languages, profile, professionalTools, publications, skills } from "../data/portfolio";
 import portrait from "../assets/AmmarTauqir_crop1.jpg";
 import Icon from "./Icon";
+import CvDownloads from "./CvDownloads";
 import Reveal from "./Reveal";
 
 export default function AboutPage() {
@@ -66,6 +67,7 @@ export default function AboutPage() {
             <a href={`mailto:${profile.email}`} className="text-link">
               {profile.email}
             </a>
+            <CvDownloads />
             <button
               className="button button-outline print-button"
               onClick={() => window.print()}

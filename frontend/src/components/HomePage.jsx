@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Hero from "./Hero";
 import Projects from "./Projects";
 import { InlineResumeAssistant } from "./ResumeChat";
+import CvDownloads from "./CvDownloads";
 import Reveal from "./Reveal";
 import Icon from "./Icon";
 import { professionalFocus } from "../data/portfolio";
@@ -12,6 +13,7 @@ export default function HomePage() {
     <div className="clean-home">
       <Hero />
       <InlineResumeAssistant />
+      <CvDownloads />
       <section className="section clean-section" id="professional-focus">
         <div className="container">
           <Reveal className="section-heading">
