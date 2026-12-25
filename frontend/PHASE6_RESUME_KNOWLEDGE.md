@@ -181,14 +181,22 @@ selects questions from public templates in the browser. The panel never
 receives the original posting. Returning to the match keeps the current
 filter and draft. Returning from the match to chat clears the posting.
 
-The two one-page public PDFs are manual snapshots. After reviewing new
-public facts, check the candidate summary, project questions and both
-translations in `scripts/generate-public-cv.py`. Update the revision date
-and run `python scripts/generate-public-cv.py` from the frontend directory
-using Python 3 and the ReportLab version specified in the script. No Python
-packages are needed for the website build. Review both rendered pages and
-their extracted text, check all links, and commit both PDFs in `public/cv/`.
-Keep application-specific files and personal details outside this workflow.
+## Phase 7.4.1 · Public CV downloads
+
+The two one-page PDFs in `public/cv/` are reviewed LaTeX exports. The site
+serves them as static files. Updating a profile, a chatbot answer or a CV
+source does not replace these downloads.
+
+1. Review the English and German wording, layout, links, extracted text and
+   metadata privately. Obtain approval for the exact PDF pair before pushing
+   a public branch. Keep application documents and source files private.
+2. Copy the approved files without rebuilding or converting them. Preserve
+   `Ammar-Tauqir-CV-EN.pdf` and `Ammar-Tauqir-Lebenslauf-DE.pdf` in
+   `public/cv/`. Compare both SHA-256 hashes with the approved originals.
+3. Build the site and check both downloads from the homepage, **CV & contact**
+   and `/about`. After deployment, verify that each `/cv/` URL returns HTTP 200,
+   `application/pdf` and the approved file hash. Check the candidate summary
+   and project questions separately if public facts have changed.
 
 For a release check, open **View career timeline** from the experience
 answer and **Explore projects** from robotics. Check the original source
