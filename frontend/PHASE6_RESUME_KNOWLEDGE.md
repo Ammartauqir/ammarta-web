@@ -157,3 +157,41 @@ Each duration should require confirmation. Check that the comparison makes
 no chat request and that the next ordinary question contains no posting
 text. Run the tests from the frontend directory with
 `CI=true npm test -- --watchAll=false --runInBand` and `node --test tests/*.test.cjs`.
+
+## Phase 7.3 · Interactive answers
+
+Completed answers can expand into a timeline, project previews, skill groups,
+education or research references. Only known portfolio citations select the
+cards. German controls retain the original English project and publication
+excerpts. The assistant displays generated text as plain text with emphasis
+on known technical terms.
+
+**Copy answer** puts the displayed reply and its public links on the clipboard.
+**Copy source link** and **Share source** use only the first public source URL.
+Sharing is available in browsers that provide a native share sheet. When the
+clipboard is unavailable, the assistant offers text for manual selection.
+
+## Phase 7.4 · Recruiter resources
+
+Open **CV & contact** from chat or a completed comparison. On smaller screens
+the button reads **CV**. The panel provides a candidate summary, selected
+projects, interview questions, CV downloads and direct contact links. EN and
+DE switch the summary and questions. A project citation or a recognized match
+selects questions from public templates in the browser. The panel never
+receives the original posting. Returning to the match keeps the current
+filter and draft. Returning from the match to chat clears the posting.
+
+The two one-page public PDFs are manual snapshots. After reviewing new
+public facts, check the candidate summary, project questions and both
+translations in `scripts/generate-public-cv.py`. Update the revision date
+and run `python scripts/generate-public-cv.py` from the frontend directory
+using Python 3 and the ReportLab version specified in the script. No Python
+packages are needed for the website build. Review both rendered pages and
+their extracted text, check all links, and commit both PDFs in `public/cv/`.
+Keep application-specific files and personal details outside this workflow.
+
+For a release check, open **View career timeline** from the experience
+answer and **Explore projects** from robotics. Check the original source
+and expand and minimize the assistant. Download both PDFs on the homepage,
+inside the assistant and on the experience page. Confirm that job text and
+chat drafts are absent from copied summaries, interview questions and links.

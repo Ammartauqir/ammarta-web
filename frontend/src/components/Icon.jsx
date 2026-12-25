@@ -1,6 +1,14 @@
 import React from "react";
 
 const paths = {
+  copy: (
+    <>
+      <rect x="8" y="8" width="12" height="13" rx="2" />
+      <path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1" />
+    </>
+  ),
+  link: <path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l3.3-3.3a4.5 4.5 0 1 0-6.4-6.4l-1.6 1.6m2.3 5.1a4.5 4.5 0 0 0-6.4 0l-3.3 3.3a4.5 4.5 0 1 0 6.4 6.4l1.6-1.6" />,
+  share: <path d="M12 15V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2" />,
   briefcase: (
     <>
       <rect x="3" y="7" width="18" height="14" rx="3" />

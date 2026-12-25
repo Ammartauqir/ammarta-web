@@ -1,0 +1,47 @@
+@media screen {
+  .answer-cards { margin-top: 5px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+  .answer-cards > button {
+    display: inline-flex; align-items: center; gap: 5px; text-align: left;
+    color: var(--site-muted); font-size: 12px; font-weight: 550; min-height: 34px;
+  }
+  .answer-cards > button:hover,
+  .answer-cards > button[aria-expanded="true"] { color: var(--site-ink); }
+  .answer-cards > button[aria-expanded="true"] svg { transform: rotate(90deg); }
+  .answer-card-panel:not([hidden]) { display: grid; gap: 9px; padding: 3px 0 6px; }
+  .answer-card-grid {
+    display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  }
+  .answer-card, .answer-references, .answer-timeline {
+    min-width: 0; margin: 0; padding: 13px; border: 1px solid var(--site-line);
+    border-radius: 10px; background: var(--site-bg);
+  }
+  .answer-card { display: flex; flex-direction: column; gap: 6px; }
+  .answer-card-top { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+  .answer-cards strong { display: block; font-size: 14px; font-weight: 650; line-height: 1.35; }
+  .answer-cards small { color: var(--site-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .answer-project > small { margin-top: auto; padding-top: 4px; }
+  .answer-project:hover, .answer-project:focus-visible {
+    background: var(--site-surface); border-color: var(--site-muted);
+  }
+  .answer-timeline { list-style: none; padding-left: 18px; }
+  .answer-timeline li { position: relative; padding-left: 17px; }
+  .answer-timeline li:not(:last-child) { padding-bottom: 13px; }
+  .answer-timeline li:not(:last-child)::before {
+    content: ""; position: absolute; left: 0; top: 9px; bottom: -9px; border-left: 1px solid var(--site-line);
+  }
+  .answer-timeline li::after {
+    content: ""; position: absolute; left: -3px; top: 6px;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--site-muted);
+  }
+  .answer-timeline li:first-child::after { background: var(--site-ink); }
+  .answer-timeline strong { margin: 3px 0; }
+  .answer-references { padding-left: 34px; list-style: decimal; }
+  .answer-references li + li { margin-top: 10px; }
+  .answer-references li::marker { color: var(--site-muted); }
+}
+@media screen and (max-width: 640px) {
+  .answer-cards > button { min-height: 40px; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .answer-cards > button svg { transition: transform 150ms ease-out; }
+}

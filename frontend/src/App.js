@@ -1,6 +1,7 @@
 import "./App.css";
 import "./styles/clean-theme.css";
 import "./styles/resume-chat.css";
+import "./styles/recruiter.css";
 import React, { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { ThemeProvider } from "./context/ThemeContext";

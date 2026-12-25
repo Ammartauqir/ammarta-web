@@ -3,7 +3,9 @@ import { useAssistant } from "../context/AssistantContext";
 import { projects } from "../data/portfolio";
 import { getPrompts, getStarterSets } from "../services/conversationPrompts";
 import { looksLikeJob } from "../services/jobMatch";
-import EvidenceLinks from "./EvidenceLinks";
+import { isGerman, normalizeQuestion } from "../services/portfolioGuide";
+import ChatAnswer from "./ChatAnswer";
+import RecruiterResources from "./RecruiterResources";
 import JobComparison from "./JobComparison";
 import Icon from "./Icon";
 
@@ -68,6 +70,7 @@ function ChatPrivacy({ localOnly, changePrivacy }) {
 export default function ResumeChat({ expanded = false, titleId, closeButtonRef, inputRef }) {
   const {
     open, projectId, messages, openAssistant, closeAssistant, isResponding, lastActivityId, job, setJob,
+    panel, setPanel, promptHistory,
   } = useAssistant();
   const localInput = useRef(null);
   const composer = inputRef || localInput;
@@ -75,26 +78,40 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
   const active = expanded ? open : !open;
   const latestActivity = messages.find((message) => message.id === lastActivityId);
   const comparing = Boolean(job);
-  const previousMode = useRef(comparing);
+  const recent = promptHistory.at(-1);
+  const last = recent?.status === "complete" ? recent : null;
+  const mode = panel ? "recruiter" : comparing ? "job" : "chat";
+  const previousMode = useRef(mode);
   useLayoutEffect(() => {
-    if (active && previousMode.current !== comparing) composer.current?.focus({ preventScroll: true });
-    previousMode.current = comparing;
-  }, [active, comparing, composer]);
+    if (active && previousMode.current !== mode) composer.current?.focus({ preventScroll: true });
+    previousMode.current = mode;
+  }, [active, mode, composer]);
+
+  function showResources() {
+    const language = job?.report?.language || (last && isGerman(normalizeQuestion(last.question)) ? "de" : "en");
+    setPanel({ language, questions: false, projectId: project?.id });
+  }
 
   return (
-    <div className={`resume-chat ${expanded ? "resume-chat-expanded" : "resume-chat-inline"}${comparing ? " resume-job" : ""}`}>
+    <div className={`resume-chat ${expanded ? "resume-chat-expanded" : "resume-chat-inline"}${panel ? " resume-recruiter-view" : comparing ? " resume-job" : ""}`}>
       <header className="resume-chat-header">
-        <div className="resume-chat-icon"><Icon name={comparing ? "briefcase" : "chat"} size={23} /></div>
+        <div className="resume-chat-icon"><Icon name={panel || comparing ? "briefcase" : "chat"} size={23} /></div>
         <div className="resume-chat-heading">
-          <h2 id={titleId}>{comparing ? "Job match" : "Resume assistant"}</h2>
-          <p>{comparing ? "Private comparison in this browser" : isResponding
+          <h2 id={titleId}>{panel ? "CV & contact" : comparing ? "Job match" : "Resume assistant"}</h2>
+          <p>{panel ? "Muhammad Ammar Tauqir" : comparing ? "Private comparison in this browser" : isResponding
             ? latestActivity?.status === "loading" ? "Preparing response…" : "Writing response…"
             : "Ask about my work, skills and experience"}</p>
         </div>
+        {!panel && (!comparing || job.report) && (
+          <button type="button" className="resume-chat-action resume-cv-toggle" aria-label="CV & contact"
+            title="CV & contact" onClick={showResources} disabled={isResponding}>
+            <Icon name="download" size={16} /><span>CV<span> &amp; contact</span></span>
+          </button>
+        )}
         <button type="button" className="resume-chat-action resume-job-toggle" disabled={isResponding && !job}
-          onClick={() => setJob(comparing ? null : { draft: "" })}>
-          <Icon name={comparing ? "back" : "briefcase"} size={16} />
-          {comparing ? "Back to chat" : "Match a job"}
+          onClick={() => panel ? setPanel(null) : setJob(comparing ? null : { draft: "" })}>
+          <Icon name={panel || comparing ? "back" : "briefcase"} size={16} />
+          {panel && comparing ? "Back to match" : panel || comparing ? "Back to chat" : "Match a job"}
         </button>
         {expanded ? (
           <button type="button" className="resume-chat-action" ref={closeButtonRef}
@@ -108,7 +125,10 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
           </button>
         )}
       </header>
-      {comparing
+      {panel
+        ? <RecruiterResources panel={panel} setPanel={setPanel} sources={last?.sources}
+            report={job?.report} headingRef={composer} onNavigate={expanded ? closeAssistant : undefined} />
+        : comparing
         ? <JobComparison expanded={expanded} inputRef={composer} active={active} />
         : <Conversation expanded={expanded} project={project} active={active} composer={composer}
             latestActivity={latestActivity} />}
@@ -120,7 +140,7 @@ function Conversation({ expanded, project, active, composer, latestActivity }) {
   const {
     question, setQuestion, messages, ask, clearChat, closeAssistant, isResponding,
     lastActivityId, stop, retry, localOnly, changePrivacy, updates, setJob,
-    starterSet, setStarterSet, promptHistory,
+    starterSet, setStarterSet, promptHistory, toggleEvidence,
   } = useAssistant();
   const id = useId();
   const conversation = useRef(null);
@@ -177,7 +197,7 @@ function Conversation({ expanded, project, active, composer, latestActivity }) {
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [messages, active, contextId, lastActivityId, isResponding, latestActivity]);
+  }, [active, contextId, lastActivityId, isResponding, latestActivity?.text, latestActivity?.status, latestActivity?.answerMode]);
 
   useLayoutEffect(() => {
     if (!active) return;
@@ -250,12 +270,8 @@ function Conversation({ expanded, project, active, composer, latestActivity }) {
                 </div>
               )}
               {message.text && (
-                <p className={message.status === "streaming" ? "resume-response-streaming" : undefined}>
-                  {message.text}{message.status === "streaming" && <span className="resume-stream-cursor" aria-hidden="true" />}
-                </p>
-              )}
-              {message.status === "complete" && (
-                <EvidenceLinks sources={message.sources} onNavigate={expanded ? closeAssistant : undefined} />
+                <ChatAnswer message={message} onNavigate={expanded ? closeAssistant : undefined}
+                  onOpenChange={open => toggleEvidence(message.id, open)} />
               )}
               {message.status === "complete" && message.answerMode === "ai" && message.sources.length === 0 && (
                 <div className="resume-answer-mode">No portfolio source cited · verify independently.</div>
