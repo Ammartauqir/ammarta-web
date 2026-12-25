@@ -1,6 +1,15 @@
 import React from "react";
 
 const paths = {
+  briefcase: (
+    <>
+      <rect x="3" y="7" width="18" height="14" rx="3" />
+      <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12c5 2 13 2 18 0M12 12v4" />
+    </>
+  ),
+  back: (
+    <path d="M20 12H4m7-7-7 7 7 7" />
+  ),
   arrow: (
     <>
       <path d="M5 12h14M13 6l6 6-6 6" />

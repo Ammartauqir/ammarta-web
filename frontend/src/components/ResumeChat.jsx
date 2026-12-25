@@ -1,20 +1,25 @@
 import React, { useState, useEffect, useRef, useId, useLayoutEffect } from "react";
-import { Link } from "react-router-dom";
 import { useAssistant } from "../context/AssistantContext";
 import { projects } from "../data/portfolio";
-import { cvSource } from "../services/cvUpdates";
+import { getPrompts, getStarterSets } from "../services/conversationPrompts";
+import { looksLikeJob } from "../services/jobMatch";
+import EvidenceLinks from "./EvidenceLinks";
+import JobComparison from "./JobComparison";
 import Icon from "./Icon";
 
-const generalSuggestions = [
-  ["Experience", "What is his professional experience?"],
-  ["Technical skills", "What are his technical skills?"],
-  ["Test automation", "What has he done in test automation?"],
-];
-const projectSuggestions = [
-  ["Explain this project", "Explain this project"],
-  ["His contribution", "What was his contribution?"],
-  ["Evidence & limitations", "Show evidence and limitations"],
-];
+function Suggestions({ items, busy, onSelect, followUp }) {
+  if (!items.length) return null;
+  return (
+    <div className={`resume-chat-suggestions${followUp ? " resume-followups" : ""}`}>
+      {items.map(({ label, prompt }) => (
+        <button key={prompt} type="button" disabled={busy} aria-label={prompt}
+          title={prompt} onClick={() => onSelect(prompt)}>
+          {label}<Icon name="diagonal" size={13} />
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function ChatPrivacy({ localOnly, changePrivacy }) {
   const [visible, setVisible] = useState(false);
@@ -62,17 +67,68 @@ function ChatPrivacy({ localOnly, changePrivacy }) {
 // Both sizes share one conversation and one privacy preference.
 export default function ResumeChat({ expanded = false, titleId, closeButtonRef, inputRef }) {
   const {
-    open, projectId, question, setQuestion, messages, ask, clearChat, openAssistant, closeAssistant,
-    isResponding, lastActivityId, stop, retry, localOnly, changePrivacy,
+    open, projectId, messages, openAssistant, closeAssistant, isResponding, lastActivityId, job, setJob,
   } = useAssistant();
-  const id = useId();
-  const conversation = useRef(null);
   const localInput = useRef(null);
   const composer = inputRef || localInput;
   const project = expanded ? projects.find((p) => p.id === projectId) : null;
-  const contextId = project?.id || null;
   const active = expanded ? open : !open;
   const latestActivity = messages.find((message) => message.id === lastActivityId);
+  const comparing = Boolean(job);
+  const previousMode = useRef(comparing);
+  useLayoutEffect(() => {
+    if (active && previousMode.current !== comparing) composer.current?.focus({ preventScroll: true });
+    previousMode.current = comparing;
+  }, [active, comparing, composer]);
+
+  return (
+    <div className={`resume-chat ${expanded ? "resume-chat-expanded" : "resume-chat-inline"}${comparing ? " resume-job" : ""}`}>
+      <header className="resume-chat-header">
+        <div className="resume-chat-icon"><Icon name={comparing ? "briefcase" : "chat"} size={23} /></div>
+        <div className="resume-chat-heading">
+          <h2 id={titleId}>{comparing ? "Job match" : "Resume assistant"}</h2>
+          <p>{comparing ? "Private comparison in this browser" : isResponding
+            ? latestActivity?.status === "loading" ? "Preparing response…" : "Writing response…"
+            : "Ask about my work, skills and experience"}</p>
+        </div>
+        <button type="button" className="resume-chat-action resume-job-toggle" disabled={isResponding && !job}
+          onClick={() => setJob(comparing ? null : { draft: "" })}>
+          <Icon name={comparing ? "back" : "briefcase"} size={16} />
+          {comparing ? "Back to chat" : "Match a job"}
+        </button>
+        {expanded ? (
+          <button type="button" className="resume-chat-action" ref={closeButtonRef}
+            onClick={closeAssistant} aria-label="Minimize resume assistant" title="Minimize chat">
+            <Icon name="minimize" size={19} /><span>Minimize</span>
+          </button>
+        ) : (
+          <button type="button" className="resume-chat-action" onClick={() => openAssistant()}
+            aria-label="Expand resume assistant" title="Expand chat">
+            <Icon name="expand" size={19} /><span>Expand</span>
+          </button>
+        )}
+      </header>
+      {comparing
+        ? <JobComparison expanded={expanded} inputRef={composer} active={active} />
+        : <Conversation expanded={expanded} project={project} active={active} composer={composer}
+            latestActivity={latestActivity} />}
+    </div>
+  );
+}
+
+function Conversation({ expanded, project, active, composer, latestActivity }) {
+  const {
+    question, setQuestion, messages, ask, clearChat, closeAssistant, isResponding,
+    lastActivityId, stop, retry, localOnly, changePrivacy, updates, setJob,
+    starterSet, setStarterSet, promptHistory,
+  } = useAssistant();
+  const id = useId();
+  const conversation = useRef(null);
+  const contextId = project?.id || null;
+  const starters = getStarterSets({ updates });
+  const prompts = !contextId && !messages.length
+    ? starters[starterSet]
+    : getPrompts({ projectId: contextId, messages: promptHistory, updates });
   const following = useRef(true);
   const previousView = useRef({ active: false, id: null, contextId: null });
 
@@ -109,8 +165,10 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
       const target = log.querySelector(`[data-message-id="${lastActivityId}"]`);
       if (!target) {
         log.scrollTop = 0;
-      } else if (changed && !isResponding) {
-        // Previously completed answers start at their beginning when reopening.
+      } else if (!isResponding && (changed || (following.current &&
+        latestActivity?.status === "complete" && latestActivity.answerMode !== "ai"))) {
+        // Local answers arrive almost immediately. Keep their first line in
+        // view even when citations and follow-ups fill a narrow phone screen.
         const top = target.offsetTop - 8;
         log.scrollTop = Math.max(0, Math.min(top, log.scrollHeight - log.clientHeight));
       } else if (following.current || changed) {
@@ -119,7 +177,7 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [messages, active, contextId, lastActivityId, isResponding]);
+  }, [messages, active, contextId, lastActivityId, isResponding, latestActivity]);
 
   useLayoutEffect(() => {
     if (!active) return;
@@ -143,32 +201,21 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
 
   function suggest(prompt) {
     if (isResponding) return;
-    ask(prompt, contextId);
+    ask(prompt, contextId, true);
     conversation.current?.focus({ preventScroll: true });
   }
 
+  // Capture listings before the 600-character chat limit can truncate a paste.
+  function handlePaste(event) {
+    const text = event.clipboardData?.getData("text/plain");
+    if (!text || (text.length <= 600 && !looksLikeJob(text))) return;
+    event.preventDefault();
+    if (isResponding) stop();
+    setJob({ draft: text });
+  }
+
   return (
-    <div className={`resume-chat ${expanded ? "resume-chat-expanded" : "resume-chat-inline"}`}>
-      <header className="resume-chat-header">
-        <div className="resume-chat-icon"><Icon name="chat" size={23} /></div>
-        <div className="resume-chat-heading">
-          <h2 id={titleId}>Resume assistant</h2>
-          <p>{isResponding
-            ? latestActivity?.status === "loading" ? "Preparing response…" : "Writing response…"
-            : "Ask about my work, skills and experience"}</p>
-        </div>
-        {expanded ? (
-          <button type="button" className="resume-chat-action" ref={closeButtonRef}
-            onClick={closeAssistant} aria-label="Minimize resume assistant" title="Minimize chat">
-            <Icon name="minimize" size={19} /><span>Minimize</span>
-          </button>
-        ) : (
-          <button type="button" className="resume-chat-action"
-            onClick={() => openAssistant()} aria-label="Expand resume assistant" title="Expand chat">
-            <Icon name="expand" size={19} /><span>Expand</span>
-          </button>
-        )}
-      </header>
+    <>
       {project && <div className="resume-chat-context">About: {project.name}</div>}
       <div
         className="resume-chat-log"
@@ -182,22 +229,11 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
         {!messages.length && (
           <div className="resume-chat-welcome">
             <h3>What would you like to know?</h3>
-            <div className="resume-chat-suggestions">
-              {(project ? projectSuggestions : generalSuggestions).map(([label, prompt]) => (
-                <button key={prompt} type="button" disabled={isResponding} aria-label={prompt} onClick={() => suggest(prompt)}>
-                  {label}<Icon name="diagonal" size={13} />
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {messages.length > 0 && project && (
-          <div className="resume-chat-suggestions resume-chat-context-suggestions">
-            {projectSuggestions.map(([label, prompt]) => (
-              <button key={prompt} type="button" disabled={isResponding} aria-label={prompt} onClick={() => suggest(prompt)}>
-                {label}<Icon name="diagonal" size={13} />
-              </button>
-            ))}
+            <Suggestions items={prompts} busy={isResponding} onSelect={suggest} />
+            {!project && <button className="resume-more" type="button"
+              onClick={() => setStarterSet(current => (current + 1) % starters.length)}>
+              <Icon name="retry" size={13} /> More questions
+            </button>}
           </div>
         )}
         {messages.map((message) => (
@@ -218,18 +254,8 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
                   {message.text}{message.status === "streaming" && <span className="resume-stream-cursor" aria-hidden="true" />}
                 </p>
               )}
-              {message.status === "complete" && message.sources.length > 0 && (
-                <div className="answer-sources">
-                  {message.sources.map((s) => s.to === cvSource.to ? (
-                    <a key={s.to} href={cvSource.to} target="_blank" rel="noopener noreferrer">
-                      {s.label}<Icon name="diagonal" size={13} />
-                    </a>
-                  ) : (
-                    <Link key={s.to} to={s.to} onClick={expanded ? closeAssistant : undefined}>
-                      {s.label}<Icon name="diagonal" size={13} />
-                    </Link>
-                  ))}
-                </div>
+              {message.status === "complete" && (
+                <EvidenceLinks sources={message.sources} onNavigate={expanded ? closeAssistant : undefined} />
               )}
               {message.status === "complete" && message.answerMode === "ai" && message.sources.length === 0 && (
                 <div className="resume-answer-mode">No portfolio source cited · verify independently.</div>
@@ -244,6 +270,8 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
                 </div>
               )}
             </div>
+            {message === latestActivity && message === promptHistory.at(-1) && message.status === "complete" &&
+              <Suggestions followUp items={prompts} busy={isResponding} onSelect={suggest} />}
           </div>
         ))}
       </div>
@@ -265,6 +293,7 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
             value={question}
             rows={1}
             maxLength={600}
+            onPaste={handlePaste}
             onChange={(e) => setQuestion(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -301,7 +330,7 @@ export default function ResumeChat({ expanded = false, titleId, closeButtonRef, 
           </button>
         </div>
       </footer>
-    </div>
+    </>
   );
 }
 

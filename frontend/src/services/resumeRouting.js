@@ -1,5 +1,5 @@
 import { projects } from "../data/portfolio";
-import { isContactQuestion, localGuardAnswer, normalizeQuestion } from "./portfolioGuide";
+import { germanExample, isContactQuestion, localGuardAnswer, normalizeQuestion } from "./portfolioGuide";
 import { updateTopic } from "./cvUpdates";
 
 // Only match whole, predictable requests. A keyword like "robotics" inside a
@@ -9,14 +9,14 @@ const facts = [
   ["location", /^(?:where (?:is (?:he|ammar)|are you) (?:based|located)|where (?:does (?:he|ammar)|do you) live|wo (?:wohnt|lebt) (?:er|ammar)|standort)$/],
   ["education", /^(?:education|academic (?:qualifications?|credentials)|qualifications?|degrees?|cv|résumé|resume|(?:where|what) did (?:he|ammar|you) study|what degrees? (?:does (?:he|ammar)|do you) have|(?:wo|was) hat (?:er|ammar) studiert|welche ausbildung hat (?:er|ammar))$/],
   ["languages", /^(?:(?:spoken )?languages?|(?:what|which) languages? (?:does (?:he|ammar)|do you) speak|(?:does (?:he|ammar)|do you) speak (?:english|german|urdu)|welche sprachen spricht (?:er|ammar)|spricht (?:er|ammar) deutsch)$/],
-  ["skills", /^(?:(?:technical |professional )?skills|tech stack|what (?:are|is) (?:his|your|ammar's) (?:technical |professional )?(?:skills|tech stack))$/],
+  ["skills", /^(?:(?:technical |professional )?skills|tech stack|what (?:are|is) (?:his|your|ammar's) (?:technical |professional )?(?:skills|tech stack)|welche kenntnisse hat (?:er|ammar))$/],
   ["experience", /^(?:(?:professional |work )?experience|background|career|berufserfahrung|wie sieht seine berufserfahrung aus)$/],
-  ["research", /^(?:research(?: background| interests)?|forschung)$/],
+  ["research", /^(?:research(?: background| interests)?|forschung|woran hat (?:er|ammar) geforscht)$/],
   ["publications", /^(?:publications|papers|publikationen|what publications does (?:he|ammar) have|welche publikationen hat (?:er|ammar))$/],
   ["projects", /^(?:projects|selected projects|projekte|what projects has (?:he|ammar) (?:built|worked on))$/],
   ["robotics", /^(?:robotics|robotik|ros|automation (?:and|&) robotics)$/],
   ["computer vision", /^(?:computer vision|machine vision|perception|bildverarbeitung|sensor fusion|opencv)$/],
-  ["embedded software", /^(?:embedded(?: software| systems)?|firmware|automotive|infotainment)$/],
+  ["embedded software", /^(?:embedded(?: software| systems|-systemen?)?|firmware|automotive|infotainment)$/],
   ["applied AI", /^(?:ai|ki|machine learning|deep learning|artificial intelligence|künstliche intelligenz)$/],
   ["test automation", /^(?:test automation|ci\/cd|testautomatisierung|jenkins|what has he done in test automation)$/],
   ["web development", /^(?:web development|webentwicklung|full[- ]stack|frontend|backend)$/],
@@ -28,14 +28,15 @@ const facts = [
   ["path planning", /^(?:mobile robot )?path planning$/],
 ];
 
-function simpleTopic(q) {
+export function simpleTopic(q) {
   const subject = q
     .replace(/^(?:please |bitte )/, "")
     .replace(/^(?:what (?:is|are)|what's|tell me about|show me|explain|describe|list|do you know|does (?:he|ammar) (?:know|have)|do you have|(?:kennt|kann) (?:er|ammar)|hat (?:er|ammar) erfahrung mit) /, "")
     .replace(/^(?:his|your|ammar's|the) /, "");
   const field = subject.replace(/^experience (?:with|in) | experience$/, "");
   // Only use a known label as context for a later AI follow-up.
-  const project = projects.find(p => p.name.toLowerCase() === field);
+  const projectName = field.replace(/^(?:what was his contribution to|show evidence and limitations for) /, "");
+  const project = projects.find(p => p.name.toLowerCase() === projectName);
   return project?.name || facts.find(([, match]) => match.test(subject) || match.test(q) || match.test(field))?.[0];
 }
 
@@ -52,7 +53,7 @@ export function routeResumeQuestion(question, projectId, previous, localOnly, up
   if (projectId && /^(?:explain this project|what was his contribution|show evidence and limitations)$/.test(q)) {
     return { mode: "local", publicTopic: projects.find(p => p.id === projectId)?.name };
   }
-  const topic = simpleTopic(q) || updateTopic(q, updates);
+  const topic = germanExample(q)?.topic || simpleTopic(q) || updateTopic(q, updates);
   if (topic) return { mode: "local", publicTopic: topic };
 
   const hint = !projectId && previous?.publicTopic && followUp.test(q)
