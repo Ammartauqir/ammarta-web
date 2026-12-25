@@ -13,25 +13,33 @@ unconfirmed. Tool lists distinguish professional tools from older CV-listed
 exposure. Additional projects are contextualized as professional, academic or
 independent work rather than new evidence of commercial deployment.
 
-## Approved CV updates (Phase 6.5)
+## On-demand CV updates (Phase 6.5)
 
 The existing portfolio remains the baseline. A separate public feed lets
 the assistant use approved CV updates before the portfolio pages change.
-Deploy the matching chatbot runtime and this integration once. Future approved
-updates require no frontend build, content edit or new Vercel secret.
+Deploy the matching chatbot runtime with a manual **full** release and this
+integration once. Review each proposed fact privately before pushing any
+public branch. For later chat-only changes, edit the approved supplement
+in the bot repository, review and merge the PR, then manually run **Sync
+public Space** on `master` with **updates-only**. No frontend build, content
+edit or new Vercel secret is needed for those changes.
 
 On app startup the browser requests `GET /api/resume-updates` in both modes.
+It reads only the last public release. The website has no CV repository
+access, background polling, or publishing job for these facts.
 This request is independent of visitor questions. It sends no chat messages,
 history or cookies. The server fetches a fixed public JSON file from the Space.
 Invalid or unavailable data leaves the bundled guide in place. Local-only
 mode continues to keep questions on the device. Refresh existing tabs after
-the Space sync completes and the 60-second cache expires.
+the manual release completes and the 60-second cache expires.
 
 The local guide and AI share the `cv-updates` citation, which opens a read-only
 view of the approved entries at `/api/resume-updates?view=public`. That view is
 public even when the main portfolio has no page about the new fact. No update
 writes to `src/data/portfolio.js`. Keep the separate baseline release process
-below for changes to portfolio pages and their exported facts.
+below for changes to portfolio pages and their exported facts. If a correction
+affects the bundled guide, check that its fallback still gives an accurate
+answer without the feed. Review any overlapping supplement entries separately.
 
 Run `node --test tests/*.test.cjs`, `CI=true npm test -- --watchAll=false --runInBand`
 and `CI=true npm run build` from the frontend directory. Verify English and
