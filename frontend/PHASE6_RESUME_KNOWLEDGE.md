@@ -123,3 +123,37 @@ meine Fragen nur lokal stellen?” in the inline and expanded chat. Check that
 neither sends a request to the chat API. Turn on **Local answers only** and
 repeat the questions. The response about routing should acknowledge the
 active preference. Restore the original preference after testing.
+
+## Phase 7.1 · Conversation
+
+Select **More questions** to cycle through starter topics. After a sourced
+answer the assistant offers up to three related questions in English or
+German. These use fixed prompts and public project names. They respect the
+current privacy setting and keep any unfinished question in the composer.
+Try “Kennt Ammar Robotik?” and open the camera localization example to check
+the language and project citation.
+
+## Phase 7.2 · Matching a job
+
+Use **Match a job** before pasting a posting. The comparison editor accepts
+up to 12,000 characters in English or German. The browser processes the text
+in memory. Expanding or minimizing preserves the editor. **Clear job** and
+**Back to chat** discard the posting. The ordinary chat can redirect common
+posting formats to this editor, but short unrecognized text sent in chat
+follows the normal chat privacy setting.
+
+The comparison recognizes a fixed set of terms in `src/services/jobMatch.js`
+and names from approved public skill and certificate updates. It can miss
+terms or misunderstand qualifiers. Review the full posting and follow the
+links. **Documented** refers to the work described in the linked source.
+**Related work** identifies adjacent experience. **To confirm** highlights
+questions about scope, duration or qualifications. The comparison gives no
+overall fit score. CV publication still follows the manual review process.
+
+For a release check, run **Try an example** and **Compare requirements**.
+Filter by **To confirm** and verify that ROS 2 has an interview question.
+Repeat with “Mindestens fünf Jahre Erfahrung mit C++, Python und Docker”.
+Each duration should require confirmation. Check that the comparison makes
+no chat request and that the next ordinary question contains no posting
+text. Run the tests from the frontend directory with
+`CI=true npm test -- --watchAll=false --runInBand` and `node --test tests/*.test.cjs`.

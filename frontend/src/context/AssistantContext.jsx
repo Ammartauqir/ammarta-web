@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { streamResumeAnswer } from "../services/resumeChatTransport";
 import { fetchCvUpdates } from "../services/cvUpdates";
+import { looksLikeJob } from "../services/jobMatch";
 import { recentAiHistory, routeResumeQuestion } from "../services/resumeRouting";
 
 const LOCAL_ONLY_KEY = "resume-local-only";
@@ -22,6 +23,10 @@ export function AssistantProvider({
 }) {
   const [state, setState] = useState({ open: false, projectId: null });
   const [question, setQuestion] = useState("");
+  // The comparison has its own in-memory draft, separate from every chat
+  // message, retry, public topic hint and provider history.
+  const [job, setJob] = useState(null);
+  const [starterSet, setStarterSet] = useState(0);
   const [messages, setMessages] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const [localOnly, setLocalOnly] = useState(prefersLocal);
@@ -29,7 +34,7 @@ export function AssistantProvider({
   const [lastActivityId, setLastActivityId] = useState(null);
   const nextId = useRef(0);
   const activeRequest = useRef(null);
-  const updates = useRef([]);
+  const [updates, setUpdates] = useState([]);
 
   useEffect(() => {
     const request = new AbortController();
@@ -37,7 +42,7 @@ export function AssistantProvider({
     fetchCvUpdates(request.signal).then(entries => {
       if (request.signal.aborted) return;
       clearTimeout(deadline);
-      updates.current = entries;
+      if (entries.length) setUpdates(entries);
     });
     return () => {
       clearTimeout(deadline);
@@ -46,7 +51,10 @@ export function AssistantProvider({
   }, []);
 
   const openAssistant = useCallback(
-    (projectId = null) => setState({ open: true, projectId }),
+    (projectId = null) => {
+      if (projectId) setJob(null);
+      setState({ open: true, projectId });
+    },
     [],
   );
   const closeAssistant = useCallback(
@@ -84,7 +92,7 @@ export function AssistantProvider({
         const result = await transport(message.requestQuestion || message.question, message.projectId, {
           signal: request.controller.signal,
           mode: message.mode, history: message.history, localHistory: message.localHistory, localOnly,
-          updates: updates.current,
+          updates,
           originalQuestion: message.question,
           onMode: (answerMode) => {
             if (activeRequest.current === request) updateMessage(message.id, { answerMode });
@@ -109,15 +117,21 @@ export function AssistantProvider({
       }
     })();
     return true;
-  }, [localOnly, release, responseTimeoutMs, transport, updateMessage]);
+  }, [localOnly, release, responseTimeoutMs, transport, updateMessage, updates]);
 
-  const ask = useCallback((text, projectId = null) => {
+  const ask = useCallback((text, projectId = null, keepDraft = false) => {
+    if (job || activeRequest.current) return;
+    if (text.length > 600 || looksLikeJob(text)) {
+      setJob({ draft: text });
+      setQuestion("");
+      return;
+    }
     const cleaned = text.trim().slice(0, 600);
-    if (!cleaned || activeRequest.current) return;
+    if (!cleaned) return;
     const recent = messages.filter(m => m.id > privacyBoundary.current);
     const previous = recent[recent.length - 1];
     const route = routeResumeQuestion(cleaned, projectId,
-      previous?.status === "complete" ? previous : null, localOnly, updates.current);
+      previous?.status === "complete" ? previous : null, localOnly, updates);
     const history = route.mode === "ai" ? recentAiHistory(recent) : [];
     const localHistory = recent.filter(m => m.status === "complete" && m.answerMode !== "ai")
       .slice(-3).map(m => m.question);
@@ -126,9 +140,9 @@ export function AssistantProvider({
       id: ++nextId.current, question: cleaned, projectId, text: "", sources: [], status: "loading", error: null,
     };
     setMessages((prev) => [...prev, message].slice(-12));
-    setQuestion("");
+    if (!keepDraft) setQuestion("");
     start(message);
-  }, [start, localOnly, messages]);
+  }, [start, localOnly, messages, updates, job]);
 
   const stop = useCallback(() => {
     const request = activeRequest.current;
@@ -175,6 +189,8 @@ export function AssistantProvider({
     if (request) release(request, true);
     setMessages([]);
     setQuestion("");
+    setJob(null);
+    setStarterSet(0);
     setLastActivityId(null);
   }, [release]);
 
@@ -191,6 +207,8 @@ export function AssistantProvider({
   return (
     <AssistantContext.Provider value={{
       ...state, question, setQuestion, messages, ask, clearChat, openAssistant, closeAssistant,
+      job, setJob, starterSet, setStarterSet, updates,
+      promptHistory: messages.filter(m => m.id > privacyBoundary.current),
       isResponding: activeId !== null, lastActivityId, stop, retry, localOnly, changePrivacy,
     }}>
       {children}

@@ -49,6 +49,39 @@ const extraSource = source("Additional engineering projects", "/about#additional
 const contactSource = source("Contact Ammar", "/contact");
 const publicationsSource = source("Research & publications", "/about#publications");
 
+// Exact DE prompts have local translations because the long case studies are
+// in English. Routing and suggestions share these same approved questions.
+export const germanExamples = {
+  lidar: {
+    prompt: "Was hat Ammar mit LiDAR gemacht?",
+    topic: "LiDAR segmentation",
+    text: "Für seine Masterarbeit bei Continental ADAS trainierte Ammar ein 3D U-Net, das LiDAR-Punkte 18 Kategorien im Straßenverkehr zuordnet. Er verglich mehrere Datensätze und prüfte den Einfluss einzelner Modelländerungen.",
+    sources: [projectSource("lidar-segmentation")],
+  },
+  camera: {
+    prompt: "Wie funktioniert die Kameralokalisierung?",
+    topic: "Camera-based Localization",
+    text: "An der TU Dortmund entwickelte Ammar Python-Software, die Bilder von mindestens drei Kameras pro Objekt synchronisierte. Durch Triangulation der Bildpunkte bestimmte er die 3D-Position der Objekte in Logistikhallen.",
+    sources: [projectSource("camera-localization")],
+  },
+  slam: {
+    prompt: "Was hat Ammar mit Visual SLAM gemacht?",
+    topic: "visual SLAM",
+    text: "In einem Studienprojekt an der TU Dortmund kombinierte Ammar 2019 Bildmerkmale, Odometrie und Schleifenschluss, um Innenräume zu kartieren.",
+    sources: [extraSource],
+  },
+  tools: {
+    prompt: "Welche Entwicklerwerkzeuge hat Ammar gebaut?",
+    topic: "Developer tools",
+    text: "Ammar wirkte an einem Generator mit, der aus JSON-Spezifikationen C++-Code für Zustandsautomaten erzeugt. Außerdem erstellte er Jenkins-Pipelines für Builds und Releases.",
+    sources: [projectSource("developer-tools")],
+  },
+};
+
+const germanExamplesByPrompt = new Map(Object.values(germanExamples).map(example =>
+  [example.prompt.slice(0, -1).toLowerCase(), example]));
+export const germanExample = q => germanExamplesByPrompt.get(q.replace(/[?!. ]+$/, ""));
+
 const TOPICS = [
   { robotics: true, match: /\brobot(?:ics?|icist)\b|robotik|robotertechnik|autonomous systems|autonome systeme|\bros\b|automation and robotics/,
     en: "Yes. Ammar has an M.Sc. in Automation & Robotics from TU Dortmund. His documented work includes LiDAR semantic segmentation at Continental ADAS, multi-camera localization at TU Dortmund, and academic projects in visual SLAM and mobile robot path planning. His professional experience also includes embedded automotive software. ROS is listed in his technical background; the portfolio does not establish a specific duration or level of commercial ROS experience.",
@@ -79,7 +112,7 @@ const TOPICS = [
     de: `Ammars Lebenslauf nennt ${professionalTools.join(", ")} als berufliche Werkzeuge. Er hat an einem Generator mitgewirkt, der C++-Zustandsautomaten aus JSON-Spezifikationen erzeugt, und in der Forschung Python für Kamerasynchronisation und Triangulation eingesetzt. Genaue Jahre pro Sprache und die Implementierungssprache des Generators sind nicht belegt.`,
     sources: [skillsSource, projectSource("developer-tools"), projectSource("camera-localization")] },
 ];
-const isGerman = (q) => /\b(?:kennt|kann|hat|wie|welche|welcher|warum|wobei|arbeitet|erfahrung|geeignet|stelle|robotik|deutsch|erzähle|erzaehle|und|berufserfahrung|wo)\b/.test(q);
+export const isGerman = (q) => /\b(?:kennt|kann|hat|wie|welche|welcher|warum|wobei|arbeitet|erfahrung|geeignet|stelle|robotik|deutsch|erzähle|erzaehle|und|berufserfahrung|wo|projekte|forschung|publikationen|testautomatisierung|bildverarbeitung|hallo|hilfe)\b/.test(q);
 const roleQuestion = (q) => /\b(?:fit|suitable|candidate|position|vacancy|hire|geeignet|passt|stelle|anforderungen)\b|for (?:a|an|the|our) [^?]{1,60}\b(?:role|job)\b/.test(q);
 function topicAnswer(q, topic) {
   const de = isGerman(q);
@@ -117,6 +150,19 @@ export const isContactQuestion = q =>
 // Keep help about the chat itself local, even on a project page. A technical
 // question mentioning OpenAI, AI or localization alone is still a portfolio question.
 function chatPrivacyAnswer(q, localOnly) {
+  const posting = /\b(?:match a job|job match(?:ing)?|job (?:descriptions?|postings?|ads?)|stellen(?:vergleich|beschreibung|anzeige|ausschreibung)\w*)\b/.test(q);
+  if (posting && /match a job|job match|stellenvergleich|privacy|privat|local|lokal|share|paste|upload|stor|send|sent|data|openai|speicher|daten|einfügen|eingeben|übertr|gesendet|hochladen|vergleichen|compare/.test(q)) {
+    const de = isGerman(q) || /stellen(?:vergleich|beschreibung|anzeige|ausschreibung)/.test(q);
+    const notice = localOnly ? "" : de
+      ? " Normale Chatfragen können an OpenAI gehen."
+      : " Ordinary chat questions may go to OpenAI.";
+    return {
+      text: (de
+        ? "Öffne „Match a job“ und füge dort die Stellenanzeige ein. „Compare requirements“ vergleicht sie im Browser mit Ammars öffentlichen Angaben. „Back to chat“ löscht den Text."
+        : "Open Match a job and paste the posting there. Select “Compare requirements” to check it against Ammar’s public experience in this browser. Select “Back to chat” to clear the posting.") + notice,
+      sources: [],
+    };
+  }
   const chat = /\b(?:questions?|answers?|messages?|chats?|conversations?|my data|my prompts?|fragen?|antwort(?:en)?|nachricht(?:en)?|chatverlauf|meine[nr]? daten|eingaben?)\b/.test(q);
   const transfer = /\b(?:sent|send|sending|shared?|forward(?:ed)?|go(?:es)? to)\b|gesendet|schick|weitergegeb|weitergeleitet|übertragen/.test(q);
   const access = /\b(?:read|see|sees|reads|access|lesen|liest|sehen|sieht)\b/.test(q);
@@ -213,6 +259,8 @@ function bundledAnswer(q, projectId, localHistory) {
       text: `You can reach Ammar at ${profile.email}. He is based in ${profile.location}. Current availability and collaboration arrangements should be confirmed directly with him.`,
       sources: [source("Contact details", "/contact")],
     };
+  const example = germanExample(q);
+  if (example) return { text: example.text, sources: example.sources };
   if (
     /who is|who are you|^name[?!.]*$|(?:your|his|ammar['’]s) name|wer ist|introduce|tell me about ammar[?!.]*$|about yourself|about him|overview|what (?:does (?:he|ammar)|do you) do\b|current (?:role|job|employer)|where (?:does (?:he|ammar)|do you) work|who (?:does (?:he|ammar)|do you) work for|wo arbeitet/.test(
       q,
@@ -273,7 +321,7 @@ function bundledAnswer(q, projectId, localHistory) {
         source("Contact for details", "/contact"),
       ],
     };
-  if (project && /contribut|role|personally|implement|did he|did ammar/.test(q))
+  if (project && /contribut|role|personally|implement|did he|did ammar|what has he done in/.test(q))
     return {
       text: project.contribution,
       sources: [
@@ -325,28 +373,39 @@ function bundledAnswer(q, projectId, localHistory) {
       text: languages.join("\n"),
       sources: [source("Languages & qualifications", "/about#languages")],
     };
-  if (/research|phd|academic|thesis|publication|paper|forschung|doktorarbeit/.test(q))
+  if (/research|phd|academic|thesis|publication|paper|forschung|geforscht|doktorarbeit/.test(q))
     return {
-      text: `His research background includes LiDAR semantic segmentation at Continental ADAS and camera-based localization as a research assistant at TU Dortmund. His interests span ${interests.map((i) => i.title.toLowerCase()).join(", ")}.\n\nPlease confirm publication details and prospective research arrangements directly with Ammar.`,
+      text: isGerman(q)
+        ? "Bei Continental ADAS untersuchte Ammar die semantische Segmentierung von LiDAR-Punktwolken. An der TU Dortmund entwickelte er als wissenschaftliche Hilfskraft Software zur kamerabasierten Lokalisierung."
+        : `His research background includes LiDAR semantic segmentation at Continental ADAS and camera-based localization as a research assistant at TU Dortmund. His interests span ${interests.map((i) => i.title.toLowerCase()).join(", ")}.`,
       sources: [
         source("Research interests", "/research"),
         source("LiDAR thesis project", "/projects/lidar-segmentation"),
+        projectSource("camera-localization"),
         source("Research record", "/about#publications"),
       ],
     };
   if (directTopic) return topicAnswer(q, directTopic);
   if (/experience|career|job|automotive|professional|background|berufserfahrung|erfahrung|karriere|beruflich/.test(q) && !/professional skills/.test(q))
     return {
-      text: experience
-        .map((e) => `${e.role} · ${e.place} (${e.date})\n${e.detail}`)
-        .join("\n\n"),
+      text: [
+        isGerman(q)
+          ? "Ammar arbeitet bei e.solutions an Embedded-Software, Entwicklerwerkzeugen und automatisierten Tests."
+          : "At e.solutions, Ammar works on embedded software, developer tools and test automation.",
+        experience.map(e => `• ${e.role} · ${e.place} (${e.date})`).join("\n"),
+      ].join("\n\n"),
       sources: [source("Experience timeline", "/about#experience")],
     };
   if (
-    /skill|python|react|flask|linux|program|typescript|c\+\+|tech stack|jenkins|docker|ci\/cd/.test(q)
+    /skill|kenntnisse|python|react|flask|linux|program|typescript|c\+\+|tech stack|jenkins|docker|ci\/cd/.test(q)
   )
     return {
-      text: `Professional tools: ${professionalTools.join(", ")}.\n\n` + skills.map((group) => `${group.area}: ${group.tools.join(", ")}`).join("\n\n") + "\n\nSee individual projects for context; not every tool was used on every project.",
+      text: [
+        (isGerman(q) ? "Beruflich eingesetzte Werkzeuge" : "Professional tools") + " · " + professionalTools.join(", "),
+        isGerman(q)
+          ? "• Automotive · Embedded-Software und CI/CD\n• Forschung · LiDAR und Kameralokalisierung\n• Eigene Projekte · Next.js, TypeScript und FastAPI"
+          : "• Automotive · Embedded software and CI/CD\n• Research · LiDAR and camera localization\n• Independent projects · Next.js, TypeScript and FastAPI",
+      ].join("\n\n"),
       sources: [
         source("Technical background", "/about#skills"),
         source("Explore projects", "/projects"),
