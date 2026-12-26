@@ -1,4 +1,4 @@
-import { additionalProjects, education, experience, interests, languages, profile, professionalTools, projects, publications, researchAward, skills } from "../data/portfolio";
+import { additionalProjects, education, experience, interests, languages, lidarSubmission, profile, professionalTools, projects, publications, researchAward, skills } from "../data/portfolio";
 import { cvAnswer } from "./cvUpdates";
 
 const words = (text) =>
@@ -144,6 +144,12 @@ const findNamedProject = (q) => projects.find(
 export const normalizeQuestion = (question) =>
   question.normalize("NFKC").toLowerCase().trim().replace(/[‐‑–—]/g, "-").replace(/\s+/g, " ");
 
+export const isLidarSubmissionQuestion = q =>
+  /\bicra(?:\s*2022)?\b/.test(q) ||
+  /\b(?:lidar|cross[- ]dataset)(?: semantic segmentation)?[ -](?:paper|manuscript|manuskript|submission)\b/.test(q) ||
+  (/\b(?:lidar|cross[- ]dataset|manuscript|manuskript)\b/.test(q) &&
+    /\b(?:accept(?:ed|ance)?|reject(?:ed|ion)?|publish(?:ed)?|publication|submit(?:ted)?|submission|angenommen|abgelehnt|veröffentlicht|veroeffentlicht|eingereicht|publiziert|einreichung)\b/.test(q));
+
 export const isContactQuestion = q =>
   /contact|e-?mail|reach (?:him|ammar|you)|can i hire|availability|is (?:he|ammar) available|kontakt|erreichen|verfügbar/.test(q);
 
@@ -273,8 +279,14 @@ function bundledAnswer(q, projectId, localHistory) {
         source("Selected work", "/projects"),
       ],
     };
-  if (/\bicra\b|manuscript|manuskript/.test(q) && /accept|publish|publication|submitted|angenommen|veröffentlicht|veroeffentlicht|eingereicht|icra/.test(q)) {
-    return { text: isGerman(q) ? "Das LiDAR-Manuskript wurde für ICRA 2022 eingereicht; eine Annahme oder Veröffentlichung ist nicht bestätigt." : "The LiDAR semantic segmentation manuscript was submitted to ICRA 2022; acceptance and publication status are not confirmed.", sources: [publicationsSource] };
+  if (isLidarSubmissionQuestion(q)) {
+    const de = isGerman(q) || /wurde|abgelehnt|angenommen|eingereicht|veröffentlicht|veroeffentlicht|publiziert|manuskript/.test(q);
+    return {
+      text: de
+        ? "Ammar war Erstautor des LiDAR-Manuskripts, das auf seiner Masterarbeit bei Continental ADAS beruhte. Die ICRA 2022 hat den Beitrag nicht zur Veröffentlichung angenommen."
+        : lidarSubmission,
+      sources: [projectSource("lidar-segmentation")],
+    };
   }
   if (/\b(?:awards?|prizes?|wi[ -]?vi[ -]?pass|comsoc|auszeichnungen?|preise?)\b/.test(q)) {
     const { team, competition, year, project: entry } = researchAward;
@@ -287,8 +299,8 @@ function bundledAnswer(q, projectId, localHistory) {
   }
   if (/publication|publikationen|papers?|veröffentlichungen|veroeffentlichungen/.test(q)) {
     return {
-      text: (isGerman(q) ? "Vier Publikationen und ein separat aufgeführtes Manuskript" : "Four publications and one separately listed manuscript") + "\n\n" + publications.join("\n\n"),
-      sources: [source("Research & publications", "/about#publications")],
+      text: (isGerman(q) ? "Vier Publikationen" : "Four publications") + "\n\n" + publications.join("\n\n"),
+      sources: [publicationsSource],
     };
   }
   if (/(?:how many years|how long|years of|years experience|years in|exactly how long|wie viele jahre|wieviel jahre|wie lange|jahre erfahrung|\d+\+?\s*(?:years|jahre))/.test(q) && TOPICS.some(t => t.match.test(q)))

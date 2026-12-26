@@ -9,7 +9,8 @@ test.each([
   "What is his professional experience?", "What are his technical skills?", "What has he done in test automation?",
   "do you know robotics", "Kennt Ammar Robotik?", "Does Ammar have robotics experience?",
   "Hat Ammar Erfahrung mit KI?", "Tell me about his Python experience.", "What is his research background?",
-  "What publications does he have?", "Show me his projects", "Tell me about myStudyDreams", "Explain LiDAR",
+  "Was Ammar's LiDAR manuscript accepted at ICRA 2022?", "Wurde das LiDAR-Manuskript angenommen?",
+  "Did Ammar publish his LiDAR paper?", "What publications does he have?", "Show me his projects", "Tell me about myStudyDreams", "Explain LiDAR",
 ])("common question answered locally with a portfolio link – %s", (q) => {
   expect(routeResumeQuestion(q).mode).toBe("local");
   const answer = answerPortfolioQuestion(q);
@@ -21,7 +22,7 @@ test.each([
   "Which projects?", "And his skills?", "Tell me more.", "Would he fit a computer vision role?",
   "Which of Ammar's projects best demonstrates C++ and why?",
   "Compare his testing and embedded work at e.solutions.", "Compare his projects during 2018–2021.",
-  "Was Ammar's LiDAR manuscript accepted at ICRA 2022?",
+  "Compare the LiDAR paper with his IPSN publication.",
   "How did Ammar integrate OpenAI into the portfolio assistant?",
   "Which questions did he present about camera localization?",
   "Welche Rolle spielt KI in seinen Projekten?",

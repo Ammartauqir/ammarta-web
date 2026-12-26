@@ -23,8 +23,8 @@ and `/sandbox`. Existing blog URLs are preserved.
 
 - Edit profile, projects, research interests, and experience in
   `src/data/portfolio.js`. Keep quantitative claims and personal contributions
-  supported by source material. Publication entries remain in `AboutPage.jsx`
-  as supplied in the original profile; verify full citations before applications.
+  supported by source material. Use `publishedWorks` in that file for
+  verified publications. Keep thesis research with its project and experience.
 - `src/App.css` owns design tokens, responsive layouts, motion, and print styles.
   A shared theme provider persists the light/dark preference. Reduced-motion
   preferences disable reveal/transition effects.

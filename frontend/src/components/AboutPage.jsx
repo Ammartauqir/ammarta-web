@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { additionalProjects, education, experience, languages, profile, professionalTools, publishedWorks, researchAward, scholarProfile, skills, submittedManuscript } from "../data/portfolio";
+import { additionalProjects, education, experience, languages, profile, professionalTools, publishedWorks, researchAward, scholarProfile, skills } from "../data/portfolio";
 import portrait from "../assets/AmmarTauqir_crop1.jpg";
 import Icon from "./Icon";
 import CvDownloads from "./CvDownloads";
@@ -86,6 +86,11 @@ export default function AboutPage() {
                       <h3>{e.role}</h3>
                       <span className="timeline-place">{e.place}</span>
                       <p>{e.detail}</p>
+                      {e.project && (
+                        <Link className="text-link" to={`/projects/${e.project}`}>
+                          Explore the LiDAR thesis <Icon name="arrow" size={15} />
+                        </Link>
+                      )}
                     </div>
                   </Reveal>
                 ))}
@@ -157,11 +162,6 @@ export default function AboutPage() {
                   </li>
                 ))}
               </ol>
-              <p className="cv-submission">
-                <strong>Submitted manuscript</strong>
-                <br />
-                {submittedManuscript}
-              </p>
               <p className="small-note">
                 <Link to="/research#publications">Full references & BibTeX</Link>
                 {" · "}

@@ -98,14 +98,13 @@ export const publishedWorks = [
   },
 ];
 
-export const submittedManuscript =
-  "A. Tauqir, B. Wang (2021). LiDAR Semantic Segmentation Cross-Dataset Learning and Evaluation. Manuscript submitted to ICRA 2022 (publication status not confirmed).";
+// Thesis research is separate from the bibliography. The guide uses the
+// submission outcome only when the visitor asks about the manuscript.
+export const lidarSubmission = "Ammar was the first author of a LiDAR manuscript based on his master’s thesis at Continental ADAS. ICRA 2022 did not accept it for publication.";
 
-// The guide and its export consume plain-text references, with a separate submission.
-export const publications = [
-  ...publishedWorks.map((p) => `${p.authors} (${p.year}). ${p.title}. ${p.venue}, pp. ${p.pages}.`),
-  submittedManuscript,
-];
+export const publications = publishedWorks.map(
+  (p) => `${p.authors} (${p.year}). ${p.title}. ${p.venue}, pp. ${p.pages}.`,
+);
 
 // Additional public-safe evidence from the owner-approved CV inventory. No
 // unpublished metrics, internal employer names, attachments or referee data.
@@ -184,7 +183,7 @@ export const projects = [
     type: "Master’s thesis · Continental ADAS",
     visual: "lidar",
     summary:
-      "Training and evaluating semantic segmentation models for automotive LiDAR point clouds across datasets.",
+      "I tested how well a 3D U-Net trained on one LiDAR dataset could classify points in another.",
     tags: ["3D perception", "Machine learning", "LiDAR"],
     question:
       "How can a system turn an unstructured point cloud into a meaningful understanding of its surroundings?",
@@ -359,8 +358,8 @@ export const experience = [
     date: "Nov 2020 – Aug 2021",
     role: "Internship & Master’s Thesis",
     place: "Continental · ADAS",
-    detail:
-      "LiDAR point-cloud semantic segmentation using machine-learning methods.",
+    project: "lidar-segmentation",
+    detail: "Trained a 3D U-Net to classify LiDAR points into 18 road-scene categories and evaluated how well it worked across datasets.",
   },
   {
     date: "Started Mar 2019 · past role",
