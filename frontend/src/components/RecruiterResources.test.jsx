@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AssistantProvider } from "../context/AssistantContext";
 import { profile } from "../data/portfolio";
+import { answerPortfolioQuestion } from "../services/portfolioGuide";
 import { recruiterBrief, recruiterRequest } from "../services/recruiterResources";
 import { InlineResumeAssistant } from "./ResumeChat";
 import ChatAnswer from "./ChatAnswer";
@@ -110,6 +111,18 @@ const answer = {
     { to: "/about?question=7912", label: "Query" },
   ],
 };
+
+test("the guide links the WiVi-Pass answer to its award section only", () => {
+  const question = "What awards has Ammar won?";
+  const reply = answerPortfolioQuestion(question);
+  const message = {
+    ...reply, question, status: "complete", answerMode: "local",
+    sources: [...reply.sources, { to: "/research#unknown", label: "Unknown" }],
+  };
+  render(<MemoryRouter><ChatAnswer message={message} /></MemoryRouter>);
+  expect(screen.getAllByRole("link")).toHaveLength(1);
+  expect(screen.getByRole("link", { name: /WiVi-Pass/ })).toHaveAttribute("href", "/research#award");
+});
 
 const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
 const share = Object.getOwnPropertyDescriptor(navigator, "share");

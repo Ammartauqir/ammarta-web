@@ -23,7 +23,7 @@ export function recruiterRequest(text) {
 // Links are selected from public destinations. No conversation, visitor
 // details, pasted role, current location or model-provided URL is shared.
 const allowed = new Set([
-  "/about", "/research", "/projects", "/contact", cvSource.to,
+  "/about", "/research", "/research#award", "/projects", "/contact", cvSource.to,
   ...["experience", "skills", "languages", "education", "publications", "additional-projects", "cv"]
     .map(anchor => "/about#" + anchor),
   ...projects.flatMap(p => ["", "#contribution", "#evidence", "#approach", "#question", "#next"]
@@ -81,7 +81,7 @@ export function recruiterBrief(language, sources = [], projectId = null, report 
   const ids = new Set([report ? null : projectId, ...links.map(s => s.to.split("#")[0].replace(/^\/projects\//, ""))]);
   const selected = [...ids].map(id => projects.find(p => p.id === id)).filter(Boolean).slice(0, 3);
   if (!selected.length) {
-    const research = links.some(s => ["/research", "/about#publications", "/about#education"].includes(s.to));
+    const research = links.some(s => ["/research", "/research#award", "/about#publications", "/about#education"].includes(s.to));
     const defaults = research ? ["lidar-segmentation", "camera-localization"] :
       ["embedded-systems", "test-automation", "lidar-segmentation"];
     selected.push(...defaults.map(id => projects.find(p => p.id === id)));
