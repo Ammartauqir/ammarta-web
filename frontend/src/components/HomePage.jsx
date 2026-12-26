@@ -43,7 +43,7 @@ export default function HomePage() {
           </div>
           <div className="focus-grid">
             {[
-              ["/research", "Research", "Robotics, computer vision and sensor fusion."],
+              ["/research", "Research", "Four publications and a team first prize in the IEEE ComSoc Student Competition."],
               ["/blog", "Notes", "Thoughts on AI and software engineering."],
               ["/sandbox", "Experiments", "Explore interactive engineering demonstrations."],
             ].map(([to, title, description]) => (

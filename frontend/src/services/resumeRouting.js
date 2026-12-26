@@ -12,6 +12,7 @@ const facts = [
   ["skills", /^(?:(?:technical |professional )?skills|tech stack|what (?:are|is) (?:his|your|ammar's) (?:technical |professional )?(?:skills|tech stack)|welche kenntnisse hat (?:er|ammar))$/],
   ["experience", /^(?:(?:professional |work )?experience|background|career|berufserfahrung|wie sieht seine berufserfahrung aus)$/],
   ["research", /^(?:research(?: background| interests)?|forschung|woran hat (?:er|ammar) geforscht)$/],
+  ["awards", /^(?:awards?|prizes?|wi[ -]?vi[ -]?pass|(?:ieee )?comsoc(?: student competition)?|auszeichnungen?|preise?|what awards? (?:has (?:he|ammar)|have you) won|welche (?:auszeichnungen|preise) hat (?:er|ammar)(?: gewonnen)?)$/],
   ["publications", /^(?:publications|papers|publikationen|what publications does (?:he|ammar) have|welche publikationen hat (?:er|ammar))$/],
   ["projects", /^(?:projects|selected projects|projekte|what projects has (?:he|ammar) (?:built|worked on))$/],
   ["robotics", /^(?:robotics|robotik|ros|automation (?:and|&) robotics)$/],

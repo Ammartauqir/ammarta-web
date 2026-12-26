@@ -43,12 +43,68 @@ export const skills = [
 // years of use, mastery ratings, or the implementation language of the generator.
 export const professionalTools = ["Python", "C++", "Bash", "Groovy", "Jenkins", "Docker", "Linux"];
 
+export const scholarProfile = "https://scholar.google.com/citations?user=ruTpR3gAAAAJ&hl=en";
+
+export const researchAward = {
+  competition: "IEEE ComSoc Student Competition",
+  project: "WiVi-Pass",
+  year: 2021,
+  team: "TU Dortmund",
+  url: "https://www.comsoc.org/engagement-community/competitions/ieee-comsoc-student-competition/winners",
+};
+
+// Keep the author order from each publisher. The full bylines are in the BibTeX download.
+export const publishedWorks = [
+  {
+    year: 2020,
+    kind: "Demo abstract",
+    title: "Demo Abstract: Perception vs. Reality - Never Believe in What You See",
+    authors: "Y. Huang, F.-J. Wu, …, A. Tauqir, Y. Wang",
+    venue: "19th ACM/IEEE International Conference on Information Processing in Sensor Networks (IPSN)",
+    pages: "363–364",
+    summary: "We combined stereo camera images with Bluetooth signals to locate objects in 3D and detect when the two systems disagreed.",
+    url: "https://doi.org/10.1109/IPSN48710.2020.000-5",
+    pdf: "https://conferences.computer.org/cpsiot/pdfs/IPSN2020-2ZapWCkbA6ELdouTqExUlt/549700a363/549700a363.pdf",
+  },
+  {
+    year: 2017,
+    kind: "Journal article",
+    title: "Performance Analysis of Millimeter Wave in Satellite-Earth Systems",
+    authors: "Shakeel-ur-Rehman, M. A. Tauqir, M. Iqbal",
+    venue: "International Journal of Computer Science and Network Security (IJCSNS), 17(7)",
+    pages: "258–266",
+    summary: "We modelled how rain, clouds and atmospheric gases affect radio links between low Earth orbit satellites and ground stations.",
+    url: "https://www.academia.edu/69134992/Performance_Analysis_of_Millimeter_Wave_in_Satellite_Earth_Systems",
+  },
+  {
+    year: 2017,
+    kind: "Journal article",
+    title: "Design of an Autonomous Surveillance Quad Copter",
+    authors: "M. K. Khan, A. Tauqir, H. Muazzam, O. M. Butt",
+    venue: "Journal of Quality and Technology Management, 13(1)",
+    pages: "85–98",
+    summary: "We built a quadcopter that navigated by GPS, controlled its own flight and transmitted live video to a ground station.",
+    url: "https://pu.edu.pk/images/journal/iqtm/PDF-FILES/005-V_XIII_I%2CJune2017.pdf",
+  },
+  {
+    year: 2016,
+    kind: "Conference paper",
+    title: "Comparative analysis of motion planning techniques for autonomous mobile robots",
+    authors: "A. Ullah, H. Muazzam, M. A. Tauqir, B. T. Mehmood",
+    venue: "International Conference on Open Source Systems & Technologies (ICOSST)",
+    pages: "23–28",
+    summary: "We compared classical and heuristic planning methods by measuring the length of the routes they found and how long they took to compute.",
+    url: "https://doi.org/10.1109/ICOSST.2016.7838332",
+  },
+];
+
+export const submittedManuscript =
+  "A. Tauqir, B. Wang (2021). LiDAR Semantic Segmentation Cross-Dataset Learning and Evaluation. Manuscript submitted to ICRA 2022 (publication status not confirmed).";
+
+// The guide and its export consume plain-text references, with a separate submission.
 export const publications = [
-  "A. Tauqir, B. Wang (2021). LiDAR Semantic Segmentation Cross-Dataset Learning and Evaluation. Manuscript submitted to ICRA 2022; publication status not confirmed.",
-  "Huang, Y., Wu, Ammar T., et al. (2020). Perception vs. Reality. IPSN 2020.",
-  "Shakeel-ur-Rehman, Tauqir, M. A., et al. (2017). Performance Analysis in Satellite-Earth Systems. IJCSNS.",
-  "Ullah, A., Tauqir, M. A., et al. (2016). Motion Planning Techniques. ICOSST 2016.",
-  "Khan, M. K., Tauqir, A., et al. Surveillance Quadcopter Design. Journal of Quality and Technology Management. Publication year not confirmed.",
+  ...publishedWorks.map((p) => `${p.authors} (${p.year}). ${p.title}. ${p.venue}, pp. ${p.pages}.`),
+  submittedManuscript,
 ];
 
 // Additional public-safe evidence from the owner-approved CV inventory. No

@@ -26,7 +26,11 @@ const facts = {
   skills: { professionalTools: m.professionalTools, background: m.skills.map(p => fields(p, ["area", "tools"])),
     note: "The professional tools are CV-listed professional experience. The earlier CV-listed tools are historical exposure; no mastery ratings, per-tool years, or project-specific use are claimed." },
   languages: m.languages,
-  research: m.interests.map(p => fields(p, ["title", "text"])),
+  research: [
+    { title: m.researchAward.competition,
+      text: `Ammar was on the ${m.researchAward.team} team that won first prize in the ${m.researchAward.year} ${m.researchAward.competition} for ${m.researchAward.project}.` },
+    ...m.interests.map(p => fields(p, ["title", "text"])),
+  ],
   publications: m.publications,
   "additional-projects": m.additionalProjects.map(p => fields(p, ["title", "date", "context", "detail"])),
   contact: "Refer to the published contact page; do not infer availability, commitments or private contact details.",
@@ -34,6 +38,6 @@ const facts = {
 for (const project of m.projects) {
   facts["project-" + project.id] = fields(project, ["name", "title", "summary", "contribution", "evidence", "type", "year", "tags", "approach"]);
 }
-const pack = { schemaVersion: 2, version: "2026-12-23-phase6-hybrid", portfolioCommit: commit, facts };
+const pack = { schemaVersion: 2, version: "2026-12-26-publications", portfolioCommit: commit, facts };
 fs.mkdirSync(path.dirname(output), { recursive: true });
 fs.writeFileSync(output, JSON.stringify(pack, null, 2) + "\n");

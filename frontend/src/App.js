@@ -27,7 +27,7 @@ function RouteEffects() {
   useEffect(() => {
     const names = {
       "/": "Software Engineer | Embedded, Automation & Robotics",
-      "/research": "Research",
+      "/research": "Research & Publications",
       "/about": "Experience & CV",
       "/projects": "Selected Work",
       "/blog": "Neuron Notes",
@@ -39,6 +39,7 @@ function RouteEffects() {
     const title = project?.name || names[pathname] || "Page Not Found";
     document.title = `${title} | Ammar Tauqir`;
     const description =
+      (pathname === "/research" && "Ammar Tauqir’s publications on robotics, sensor fusion and satellite links, and the TU Dortmund team’s 2021 IEEE ComSoc first prize for WiVi-Pass.") ||
       project?.summary ||
       "Ammar Tauqir — software engineer in Ingolstadt with experience in embedded software, developer tools, test automation, CI/CD, robotics and computer vision.";
     document
