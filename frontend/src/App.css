@@ -1318,11 +1318,11 @@ div[id] {
 .education-entry h3 {
   margin-top: 8px;
 }
-.cv-research-award strong, .cv-submission strong, .publication-list a {
+.cv-research-award strong, .publication-list a {
   color: var(--site-ink);
   font-weight: 600;
 }
-.cv-content > section > .cv-research-award, .cv-content > section > .cv-submission {
+.cv-content > section > .cv-research-award {
   margin-top: 16px;
   padding-bottom: 6px;
 }

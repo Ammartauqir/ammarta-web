@@ -9,7 +9,7 @@ This update retains the existing React design and research section while priorit
 - [ ] Confirm myStudyDreams public link and current project facts; provide public-safe photos, videos or independent examples for the case studies.
 - [ ] Provide an independently shareable ESP32 demo or repository and a sensor replay example when ready; no prototype measurements or deployment results have been assumed.
 - [ ] Replace the provisional website print profile with an approved **public-only** CV PDF in English and German if desired. Exclude private address, phone, signatures, referees and any internal information. Applications can continue to use tailored private PDFs.
-- [ ] Review the LiDAR manuscript status and publication details. It is not listed as an accepted ICRA paper.
+- [x] Verified the ICRA 2022 decision. Keep LiDAR in thesis research and out of the bibliography.
 - [ ] Audit the separate external résumé chatbot and its knowledge files for current facts and private data before linking it again. The local browser-only guide remains available.
 - [ ] Complete a full German version if desired; the About page now includes a short German profile.
 - [ ] Verify desktop/mobile, keyboard operation, contact form, page links and print layout. Do not send live contact messages during automated tests.

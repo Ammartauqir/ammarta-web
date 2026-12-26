@@ -1,5 +1,5 @@
 import { projects } from "../data/portfolio";
-import { germanExample, isContactQuestion, localGuardAnswer, normalizeQuestion } from "./portfolioGuide";
+import { germanExample, isContactQuestion, isLidarSubmissionQuestion, localGuardAnswer, normalizeQuestion } from "./portfolioGuide";
 import { updateTopic } from "./cvUpdates";
 
 // Only match whole, predictable requests. A keyword like "robotics" inside a
@@ -53,6 +53,9 @@ export function routeResumeQuestion(question, projectId, previous, localOnly, up
   }
   if (projectId && /^(?:explain this project|what was his contribution|show evidence and limitations)$/.test(q)) {
     return { mode: "local", publicTopic: projects.find(p => p.id === projectId)?.name };
+  }
+  if (isLidarSubmissionQuestion(q) && !/\b(?:compare|contrast|vergleiche|vergleich)\b/.test(q)) {
+    return { mode: "local", publicTopic: "LiDAR manuscript at ICRA 2022" };
   }
   const topic = germanExample(q)?.topic || simpleTopic(q) || updateTopic(q, updates);
   if (topic) return { mode: "local", publicTopic: topic };

@@ -89,7 +89,11 @@ test("uses the owner-approved CV timeline and research evidence", () => {
   expect(timeline.text).toContain("Started Mar 2019 · past role");
   expect(timeline.text).not.toContain("March 2021");
   const papers = answerPortfolioQuestion("What publications does he have?");
-  expect(papers.text).toContain("publication status not confirmed");
+  expect(papers.text).toContain("Four publications");
+  expect(papers.text).not.toMatch(/ICRA|manuscript|LiDAR/i);
+  const german = answerPortfolioQuestion("Welche Publikationen hat Ammar?");
+  expect(german.text).toContain("Vier Publikationen");
+  expect(german.text).not.toMatch(/ICRA|Manuskript|LiDAR/i);
   expect(papers.sources[0].to).toBe("/about#publications");
   const project = answerPortfolioQuestion("What was his Visual SLAM project?");
   expect(project.text).toContain("odometry and loop closure");
@@ -111,7 +115,9 @@ test.each([
   ["Would he fit a CI/CD role?", /co-developing system-test tooling/, "/projects/test-automation"],
   ["How many years of C++ experience?", /does not establish exact years/, "/about#skills"],
   ["Does he have 7 years of ROS?", /does not establish exact years/, "/about#skills"],
-  ["Was the LiDAR manuscript accepted at ICRA 2022?", /acceptance and publication status are not confirmed/, "/about#publications"],
+  ["Was the LiDAR manuscript accepted at ICRA 2022?", /ICRA 2022 did not accept it for publication/, "/projects/lidar-segmentation"],
+  ["Wurde das LiDAR-Manuskript veröffentlicht?", /nicht zur Veröffentlichung angenommen/, "/projects/lidar-segmentation"],
+  ["Did Ammar publish his LiDAR paper?", /first author.*master’s thesis.*did not accept/, "/projects/lidar-segmentation"],
   ["Was the code generator written in Python?", /implementation language is not documented/, "/projects/developer-tools"],
   ["Does he have Kubernetes experience?", /not documented/, "/about#skills"],
   ["What was his contribution to visual SLAM and mobile robot path planning?", /Mobile robot path planning/, "/about#additional-projects"],

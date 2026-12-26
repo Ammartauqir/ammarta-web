@@ -63,13 +63,14 @@ test("skill cards separate professional tools and earlier exposure", () => {
   expect(screen.getByText(/TensorFlow/)).toBeVisible();
 });
 
-test("research references preserve publication caveats and include the two cited case studies", () => {
+test("research answers separate four publications from the two case studies", () => {
   show(reply("What is his research background?"));
   expand("View research & publications");
   interests.forEach(item => expect(screen.getByText(item.title, { exact: false })).toBeVisible());
   expect(screen.getAllByRole("link")).toHaveLength(2);
   publications.forEach(reference => expect(screen.getByText(reference)).toBeVisible());
-  expect(screen.getByText(/publication status not confirmed/)).toBeVisible();
+  expect(publications).toHaveLength(4);
+  expect(screen.queryByText(/ICRA|manuscript/i)).toBeNull();
 });
 
 test("direct publication requests have no unrelated project links", () => {

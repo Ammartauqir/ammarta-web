@@ -24,11 +24,14 @@ test("the research record connects four works to their sources and the team awar
   expect(award.getByRole("link")).toHaveAttribute("href", researchAward.url);
 });
 
-test("the About page keeps the ICRA submission outside its published list", () => {
+test("the About page links the thesis from experience and lists only published works", () => {
   render(<MemoryRouter><AboutPage /></MemoryRouter>);
   const papers = screen.getByRole("link", { name: /Design of an Autonomous Surveillance/ });
   expect(papers.getAttribute("href")).toContain("pu.edu.pk/");
   expect(screen.getByText(/2017 · Journal of Quality and Technology Management/)).toBeInTheDocument();
-  expect(screen.getByText(/publication status not confirmed/)).toBeInTheDocument();
+  const thesis = screen.getByRole("link", { name: /Explore the LiDAR thesis/ });
+  expect(thesis).toHaveAttribute("href", "/projects/lidar-segmentation");
+  expect(thesis.closest("section")).toHaveAttribute("id", "experience");
+  expect(screen.queryByText(/ICRA|submitted manuscript/i)).toBeNull();
   expect(screen.getByRole("link", { name: /IEEE award listing/ })).toHaveAttribute("href", researchAward.url);
 });

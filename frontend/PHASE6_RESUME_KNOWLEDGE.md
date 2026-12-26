@@ -7,7 +7,8 @@ CV inventory. No private CV files, referee details, signatures, internal
 employer assets, salary, or unconfirmed claims enter the export.
 
 The TU Dortmund assistantship start is documented; the conflicting end date is
-not asserted. The ICRA manuscript remains described as submitted, not accepted.
+not asserted. The ICRA 2022 decision belongs to the LiDAR thesis record for direct
+questions about the submission. Only published works enter the bibliography.
 The generator's implementation language and quantitative employer results remain
 unconfirmed. Tool lists distinguish professional tools from older CV-listed
 exposure. Additional projects are contextualized as professional, academic or
