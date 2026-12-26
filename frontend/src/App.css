@@ -1318,6 +1318,19 @@ div[id] {
 .education-entry h3 {
   margin-top: 8px;
 }
+.cv-research-award strong, .cv-submission strong, .publication-list a {
+  color: var(--site-ink);
+  font-weight: 600;
+}
+.cv-content > section > .cv-research-award, .cv-content > section > .cv-submission {
+  margin-top: 16px;
+  padding-bottom: 6px;
+}
+.cv-research-award a, .publication-list a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--site-muted);
+}
 .publication-list {
   margin: 0;
   padding: 0 0 0 18px;

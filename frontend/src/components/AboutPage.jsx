@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { additionalProjects, education, experience, languages, profile, professionalTools, publications, skills } from "../data/portfolio";
+import { additionalProjects, education, experience, languages, profile, professionalTools, publishedWorks, researchAward, scholarProfile, skills, submittedManuscript } from "../data/portfolio";
 import portrait from "../assets/AmmarTauqir_crop1.jpg";
 import Icon from "./Icon";
 import CvDownloads from "./CvDownloads";
@@ -142,14 +142,30 @@ export default function AboutPage() {
             </section>
             <section id="publications">
               <h2>Research & publications</h2>
+              <p className="cv-research-award">
+                <strong>First prize · {researchAward.competition} {researchAward.year}</strong>
+                <br />
+                {researchAward.project} · {researchAward.team} team ·{" "}
+                <a href={researchAward.url}>IEEE award listing</a>
+              </p>
               <ol className="publication-list">
-                {publications.map((p) => (
-                  <li key={p}>{p}</li>
+                {publishedWorks.map((paper) => (
+                  <li key={paper.url}>
+                    <a href={paper.url}>{paper.title}</a>
+                    <br />
+                    {paper.year} · {paper.venue}, pp. {paper.pages}
+                  </li>
                 ))}
               </ol>
+              <p className="cv-submission">
+                <strong>Submitted manuscript</strong>
+                <br />
+                {submittedManuscript}
+              </p>
               <p className="small-note">
-                For full references, manuscripts, and contribution details,{" "}
-                <Link to="/contact">please get in touch</Link>.
+                <Link to="/research#publications">Full references & BibTeX</Link>
+                {" · "}
+                <a href={scholarProfile}>Google Scholar</a>
               </p>
             </section>
           </div>

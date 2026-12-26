@@ -129,3 +129,15 @@ test("history contains at most the last three contiguous completed AI exchanges"
     expect(recentAiHistory([...messages, { ...messages[0], ...boundary }])).toEqual([]);
   }
 });
+
+test.each([
+  ["What awards has Ammar won?", "first prize"],
+  ["Welche Preise hat Ammar gewonnen?", "ersten Preis"],
+  ["WiVi-Pass", "TU Dortmund"],
+])("routes award questions to a local, sourced team credit: %s", (query, expected) => {
+  expect(routeResumeQuestion(query).mode).toBe("local");
+  const answer = answerPortfolioQuestion(query);
+  expect(answer.text).toContain(expected);
+  expect(answer.text).toContain("WiVi-Pass");
+  expect(answer.sources[0].to).toBe("/research#award");
+});

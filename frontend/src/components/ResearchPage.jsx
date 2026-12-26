@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { interests, projects } from "../data/portfolio";
+import { interests, projects, publishedWorks, researchAward, scholarProfile } from "../data/portfolio";
+import "../styles/research.css";
 import Reveal from "./Reveal";
 import Icon from "./Icon";
 import { useAssistant } from "../context/AssistantContext";
@@ -9,19 +10,64 @@ export default function ResearchPage() {
   const { openAssistant } = useAssistant();
   return (
     <div className="research-page">
-      <div className="container page-heading">
-        <span className="eyebrow">RESEARCH / A DIRECTION OF TRAVEL</span>
-        <h1>
-          Learning to see.
-          <br />
-          <em>Understanding how to act.</em>
-        </h1>
-        <p>
-          My interests sit between perception, robotics, and useful AI. They
-          grow out of a background in electrical engineering, automation, and
-          hands-on software development.
-        </p>
-      </div>
+      <header className="container research-intro">
+        <div>
+          <span className="eyebrow">RESEARCH</span>
+          <h1>Robotics and perception</h1>
+          <p>
+            How can a robot tell where it is and decide where to go?
+            My work spans 3D localization, motion planning and autonomous flight.
+          </p>
+        </div>
+        <aside id="award" aria-labelledby="award-title">
+          <span className="small-label">FIRST PRIZE · {researchAward.year}</span>
+          <h2 id="award-title">{researchAward.competition}</h2>
+          <p>
+            Our {researchAward.team} team won for <strong>{researchAward.project}</strong>,
+            a system that combined wireless signals and camera data to detect
+            people at COVID pass checkpoints.
+          </p>
+          <a className="text-link" href={researchAward.url}>
+            See the IEEE winners <Icon name="diagonal" size={15} />
+          </a>
+        </aside>
+      </header>
+      <section className="container research-record" id="publications" aria-labelledby="papers-title">
+        <div className="research-links">
+          <h2 id="papers-title">Publications</h2>
+          <a className="text-link" href={scholarProfile}>
+            Google Scholar <Icon name="diagonal" size={15} />
+          </a>
+          <a className="text-link" href="/Ammar-Tauqir-Publications.bib" download>
+            Download BibTeX <Icon name="download" size={15} />
+          </a>
+        </div>
+        <ol className="paper-index">
+          {publishedWorks.map((paper) => (
+            <li key={paper.url}>
+              <div className="paper-kind">
+                <span>{paper.year}</span>
+                <span>{paper.kind}</span>
+              </div>
+              <div>
+                <h3>
+                  <a href={paper.url}>
+                    {paper.title} <Icon name="diagonal" size={16} />
+                  </a>
+                </h3>
+                <p>{paper.summary}</p>
+                <p className="paper-credit">{paper.authors}</p>
+                <p className="paper-venue">{paper.venue}, pp. {paper.pages}.</p>
+                {paper.pdf && (
+                  <a className="text-link" href={paper.pdf}>
+                    Read the demo abstract (PDF) <Icon name="diagonal" size={15} />
+                  </a>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
       <div className="paper-section section">
         <div className="container research-longform">
           {interests.map((item) => (

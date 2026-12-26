@@ -1,4 +1,4 @@
-import { additionalProjects, education, experience, interests, languages, profile, professionalTools, projects, publications, skills } from "../data/portfolio";
+import { additionalProjects, education, experience, interests, languages, profile, professionalTools, projects, publications, researchAward, skills } from "../data/portfolio";
 import { cvAnswer } from "./cvUpdates";
 
 const words = (text) =>
@@ -276,9 +276,18 @@ function bundledAnswer(q, projectId, localHistory) {
   if (/\bicra\b|manuscript|manuskript/.test(q) && /accept|publish|publication|submitted|angenommen|veröffentlicht|veroeffentlicht|eingereicht|icra/.test(q)) {
     return { text: isGerman(q) ? "Das LiDAR-Manuskript wurde für ICRA 2022 eingereicht; eine Annahme oder Veröffentlichung ist nicht bestätigt." : "The LiDAR semantic segmentation manuscript was submitted to ICRA 2022; acceptance and publication status are not confirmed.", sources: [publicationsSource] };
   }
+  if (/\b(?:awards?|prizes?|wi[ -]?vi[ -]?pass|comsoc|auszeichnungen?|preise?)\b/.test(q)) {
+    const { team, competition, year, project: entry } = researchAward;
+    return {
+      text: isGerman(q) || /auszeichnung|preis/.test(q)
+        ? `Ammar gehörte zum Team der ${team}, das ${year} mit ${entry} den ersten Preis bei der ${competition} gewann.`
+        : `Ammar was on the ${team} team that won first prize in the ${year} ${competition} for ${entry}.`,
+      sources: [source("WiVi-Pass · IEEE ComSoc", "/research#award")],
+    };
+  }
   if (/publication|publikationen|papers?|veröffentlichungen|veroeffentlichungen/.test(q)) {
     return {
-      text: publications.join("\n\n"),
+      text: (isGerman(q) ? "Vier Publikationen und ein separat aufgeführtes Manuskript" : "Four publications and one separately listed manuscript") + "\n\n" + publications.join("\n\n"),
       sources: [source("Research & publications", "/about#publications")],
     };
   }
