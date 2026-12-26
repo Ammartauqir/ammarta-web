@@ -92,6 +92,12 @@
   margin-bottom: 9px;
   text-wrap: pretty;
 }
+.paper-index h3 a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
 .paper-index h3 a:hover,
 .research-links a:hover,
 .research-intro a:hover {
